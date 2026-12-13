@@ -1009,18 +1009,23 @@
       currentEmployee = emp;
       currentCaptureDataUrl = null;
       currentSimilarity = null;
+      const faceValid = !!emp.faceRef && Number(emp.faceVerifiedUntil || 0) > Date.now();
+      if (faceValid) currentSimilarity = Number(emp.faceVerifiedSimilarity || 100);
       document.getElementById("pinCard").classList.add("hidden");
       document.getElementById("employeeWorkCard").classList.remove("hidden");
       document.getElementById("empNameTitle").textContent = `${emp.name} (كود: ${emp.pin})`;
-      document.getElementById("empMetaTitle").textContent = emp.faceRef
-        ? "بصمة الوجه مسجلة — التقط صورة للمطابقة"
-        : "أول تسجيل دخول — التقط صورة لتسجيل بصمتك المرجعية";
+      document.getElementById("empMetaTitle").textContent = !emp.faceRef
+        ? "أول تسجيل دخول — التقط صورة لتسجيل بصمتك المرجعية"
+        : faceValid
+          ? "اعتماد البصمة ساري حتى " + new Date(emp.faceVerifiedUntil).toLocaleTimeString("ar-EG")
+          : "انتهت صلاحية اعتماد البصمة — يلزم تحقق جديد مرة واحدة";
 
       document.getElementById("capturedPreview").classList.add("hidden");
       document.getElementById("videoEl").classList.remove("hidden");
-      document.getElementById("btnCheckIn").disabled = true;
-      document.getElementById("btnCheckOut").disabled = true;
+      document.getElementById("btnCheckIn").disabled = !faceValid;
+      document.getElementById("btnCheckOut").disabled = !faceValid;
       document.getElementById("workFeedback").classList.add("hidden");
+      if (faceValid) showFeedback("workFeedback", "اعتماد البصمة ساري لمدة تصل إلى 24 ساعة. سيتم تجديده تلقائياً مع كل حضور أو انصراف جديد.", "ok");
       renderEmployeeHistory();
       renderEmployeePayroll();
       startCamera();
@@ -1109,16 +1114,40 @@
         document.getElementById("btnCheckIn").disabled = true;
         document.getElementById("btnCheckOut").disabled = true;
       } else {
-        showFeedback("workFeedback", `تم التحقق من بصمة الوجه بنجاح — نسبة التطابق: ${sim}%`, "ok");
+        const verifiedAt = Date.now();
+        const verifiedEmployee = state.employees[empIdx];
+        verifiedEmployee.faceVerifiedAt = verifiedAt;
+        verifiedEmployee.faceVerifiedUntil = verifiedAt + 24 * 60 * 60 * 1000;
+        verifiedEmployee.faceVerifiedSimilarity = sim;
+        currentEmployee = verifiedEmployee;
+        saveState();
+        document.getElementById("empMetaTitle").textContent = "اعتماد البصمة ساري لمدة 24 ساعة";
+        showFeedback("workFeedback", `تم التحقق من البصمة (${sim}%). لن تحتاج لإعادتها يومياً؛ الصلاحية 24 ساعة وتتجدد مع كل حضور أو انصراف.`, "ok");
         document.getElementById("btnCheckIn").disabled = false;
         document.getElementById("btnCheckOut").disabled = false;
       }
     }
 
     async function recordAttendance(type) {
-      if (!currentEmployee || !currentCaptureDataUrl) return;
+      if (!currentEmployee) return;
       const minSim = Number(state.settings.threshold || 65);
-      if (!currentEmployee.faceRef || currentSimilarity == null || currentSimilarity < minSim) { showFeedback("workFeedback", "يجب التحقق من بصمة الوجه أولاً بصورة جديدة مطابقة للحد المطلوب.", "err"); return; }
+      if (!currentEmployee.faceRef || !currentEmployee.faceVerifiedUntil || Number(currentEmployee.faceVerifiedUntil) <= Date.now() || currentSimilarity == null || currentSimilarity < minSim) {
+        document.getElementById("btnCheckIn").disabled = true;
+        document.getElementById("btnCheckOut").disabled = true;
+        showFeedback("workFeedback", "انتهت صلاحية اعتماد البصمة (24 ساعة). التقط صورة تحقق واحدة لتجديدها.", "err");
+        return;
+      }
+      // Capture a fresh attendance photo automatically; biometric approval itself remains valid for 24h.
+      if (!currentCaptureDataUrl) {
+        const video = document.getElementById("videoEl");
+        if (!video.srcObject || !video.videoWidth) {
+          showFeedback("workFeedback", "شغّل الكاميرا أولاً لالتقاط صورة إثبات الحضور أو الانصراف.", "warn");
+          return;
+        }
+        const canvas = document.getElementById("workCanvas");
+        canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+        currentCaptureDataUrl = canvas.toDataURL("image/jpeg", 0.78);
+      }
       if (state.settings.lat == null || state.settings.lng == null) { showFeedback("workFeedback", "لا يمكن التسجيل: الإدارة لم تضبط إحداثيات مقر العمل بعد.", "err"); return; }
       let pos; try { showFeedback("workFeedback", "جارٍ التحقق من موقعك الحالي قبل التسجيل...", "warn"); pos = await getFreshPosition(); } catch { currentCoords = null; paintGpsStatus(null, null); showFeedback("workFeedback", "تعذر تحديد موقعك الآن. فعّل GPS واسمح بالصلاحية، ثم أعد المحاولة.", "err"); return; }
       currentCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: Math.round(pos.coords.accuracy || 0), capturedAt: Date.now() };
@@ -1126,9 +1155,19 @@
       if (dist == null || dist > Number(state.settings.radius || 250)) { showFeedback("workFeedback", "أنت خارج نطاق المقر (" + (dist == null ? "الموقع غير مضبوط" : dist + " متر") + "). تم منع التسجيل.", "err"); return; }
       const locText = currentCoords.lat.toFixed(6) + ", " + currentCoords.lng.toFixed(6) + " — داخل المقر، على بعد " + dist + "م، دقة GPS ±" + currentCoords.accuracy + "م";
       const entry = { id: "log_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6), empId: currentEmployee.id, empName: currentEmployee.name, pin: currentEmployee.pin, type, timestamp: new Date().toISOString(), similarity: currentSimilarity, distanceMeters: dist, insideWorkSite: true, gpsAccuracy: currentCoords.accuracy, location: locText, photo: currentCaptureDataUrl, approval: "pending", adminNote: "" };
-      state.logs.unshift(entry); saveState(); currentCaptureDataUrl = null;
-      document.getElementById("btnCheckIn").disabled = true; document.getElementById("btnCheckOut").disabled = true;
-      showFeedback("workFeedback", "تم تسجيل " + (type === "in" ? "الحضور" : "الانصراف") + " وأنت داخل المقر (المسافة " + dist + "م) — بانتظار اعتماد الإدارة.", "ok"); renderEmployeeHistory(); renderEmployeePayroll(); startCamera();
+      state.logs.unshift(entry);
+      const renewedAt = Date.now();
+      const savedEmp = state.employees.find(e => e.id === currentEmployee.id);
+      if (savedEmp) {
+        savedEmp.faceVerifiedAt = renewedAt;
+        savedEmp.faceVerifiedUntil = renewedAt + 24 * 60 * 60 * 1000;
+        savedEmp.faceVerifiedSimilarity = currentSimilarity;
+        currentEmployee = savedEmp;
+      }
+      saveState(); currentCaptureDataUrl = null;
+      document.getElementById("btnCheckIn").disabled = false; document.getElementById("btnCheckOut").disabled = false;
+      document.getElementById("empMetaTitle").textContent = "اعتماد البصمة مجدد حتى " + new Date(renewedAt + 24 * 60 * 60 * 1000).toLocaleTimeString("ar-EG");
+      showFeedback("workFeedback", "تم تسجيل " + (type === "in" ? "الحضور" : "الانصراف") + " داخل المقر (المسافة " + dist + "م). تم تجديد اعتماد البصمة لمدة 24 ساعة.", "ok"); renderEmployeeHistory(); renderEmployeePayroll(); startCamera();
     }
     document.getElementById("btnCheckIn").addEventListener("click", () => recordAttendance("in"));
     document.getElementById("btnCheckOut").addEventListener("click", () => recordAttendance("out"));
