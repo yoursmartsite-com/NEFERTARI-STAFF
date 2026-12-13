@@ -450,6 +450,8 @@
     .pill .line-icon { width: 16px; height: 16px; flex-basis: 16px; }
 
   
+.payroll-section{margin-top:22px}.payroll-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}.payroll-head h2{font-size:1.15rem}.payroll-head input{max-width:155px}.payroll-net{background:#fff;color:#087443;border-radius:26px;padding:20px;text-align:center;box-shadow:0 8px 24px #0001}.payroll-net span,.payroll-net small{display:block;color:#777}.payroll-net strong{display:block;font-size:2.5rem;direction:ltr}.payroll-mini{display:grid;grid-template-columns:1fr 1fr;background:#fff;color:#333;border-radius:18px;margin:10px 0 16px;padding:14px;text-align:center}.payroll-mini div+div{border-right:1px solid #ddd}.payroll-mini b{display:block;font-size:1.2rem}.payroll-card{background:#fff;color:#202124;border-radius:22px;padding:17px;margin:12px 0;box-shadow:0 7px 22px #0000000d}.payroll-card h3{display:flex;justify-content:space-between;margin-bottom:14px;font-size:1rem}.payroll-days{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.payroll-days div{background:#f0f2f3;border-radius:17px;padding:15px 4px;text-align:center}.payroll-days .absent{background:#fdebed;color:#b42318}.payroll-days b{display:block;font-size:1.6rem}.payroll-line{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #e5e5e5}.payroll-line b{direction:ltr}.red{color:#b42318}.payroll-note{font-size:.78rem;color:#777;margin-top:10px;line-height:1.7}.payroll-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.payroll-day{border-radius:8px;background:#f0f2f3;text-align:center;padding:7px 1px;font-size:.67rem}.payroll-day b{display:block;font-size:.9rem}.payroll-day.present{background:#d9f4e6;color:#087443}.payroll-day.absent{background:#fdebed;color:#b42318}.payroll-day.off{background:#e9ecef;color:#777}@media(max-width:420px){.payroll-net strong{font-size:2rem}} 
+
     /* Visible progress feedback for app updates */
     .pwa-update-note {
       display: none;
@@ -585,6 +587,16 @@
             </table>
           </div>
         </div>
+        <section id="employeePayroll" class="payroll-section">
+          <div class="payroll-head"><div><small>ملف الموظف المالي</small><h2>مرتبي وحضوري</h2></div><input id="payrollMonth" type="month" aria-label="اختيار الشهر"></div>
+          <div class="payroll-net"><span>صافي المرتب التقديري</span><strong id="payrollNet">0.00</strong><small>جنيه مصري</small></div>
+          <div class="payroll-mini"><div>المستحقات<b id="payrollGross">0.00</b></div><div>الخصومات<b id="payrollDeductions">0.00</b></div></div>
+          <div class="payroll-card"><h3>أيام الشهر</h3><div class="payroll-days"><div><b id="payrollPresent">0</b>حضور</div><div class="absent"><b id="payrollAbsent">0</b>غياب</div><div><b id="payrollSick">0</b>مرضي</div></div><p id="payrollDaysNote" class="payroll-note"></p></div>
+          <div class="payroll-card"><h3>المستحقات <b id="payrollGrossDetail">0.00</b></h3><div class="payroll-line">الراتب الأساسي<b id="payrollBase">0.00</b></div><div class="payroll-line">مستحقات إضافية<b id="payrollExtra">0.00</b></div><div class="payroll-line">الحوافز<b id="payrollBonus">0.00</b></div></div>
+          <div class="payroll-card"><h3>الخصومات <b id="payrollDeductionDetail" class="red">0.00</b></h3><div class="payroll-line">خصم الغياب<b id="payrollAbsenceMoney" class="red">0.00</b></div><div class="payroll-line">خصم المرضي<b id="payrollSickMoney" class="red">0.00</b></div><div class="payroll-line">خصومات أخرى<b id="payrollOtherDeductions" class="red">0.00</b></div></div>
+          <div class="payroll-card"><h3>تفاصيل الحضور اليومية</h3><div id="payrollCalendar" class="payroll-calendar"></div></div>
+          <div class="payroll-card"><h3>بياناتي</h3><div class="payroll-line">اسم الموظف<b id="payrollEmployeeName">—</b></div><div class="payroll-line">كود الموظف<b id="payrollEmployeeCode">—</b></div><p class="payroll-note">الأرقام تقديرية وفق إعدادات الإدارة وسجلات النظام وليست كشف راتب معتمداً.</p></div>
+        </section>
       </div>
     </section>
 
@@ -1010,6 +1022,7 @@
       document.getElementById("btnCheckOut").disabled = true;
       document.getElementById("workFeedback").classList.add("hidden");
       renderEmployeeHistory();
+      renderEmployeePayroll();
       startCamera();
     }
 
@@ -1115,7 +1128,7 @@
       const entry = { id: "log_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6), empId: currentEmployee.id, empName: currentEmployee.name, pin: currentEmployee.pin, type, timestamp: new Date().toISOString(), similarity: currentSimilarity, distanceMeters: dist, insideWorkSite: true, gpsAccuracy: currentCoords.accuracy, location: locText, photo: currentCaptureDataUrl, approval: "pending", adminNote: "" };
       state.logs.unshift(entry); saveState(); currentCaptureDataUrl = null;
       document.getElementById("btnCheckIn").disabled = true; document.getElementById("btnCheckOut").disabled = true;
-      showFeedback("workFeedback", "تم تسجيل " + (type === "in" ? "الحضور" : "الانصراف") + " وأنت داخل المقر (المسافة " + dist + "م) — بانتظار اعتماد الإدارة.", "ok"); renderEmployeeHistory(); startCamera();
+      showFeedback("workFeedback", "تم تسجيل " + (type === "in" ? "الحضور" : "الانصراف") + " وأنت داخل المقر (المسافة " + dist + "م) — بانتظار اعتماد الإدارة.", "ok"); renderEmployeeHistory(); renderEmployeePayroll(); startCamera();
     }
     document.getElementById("btnCheckIn").addEventListener("click", () => recordAttendance("in"));
     document.getElementById("btnCheckOut").addEventListener("click", () => recordAttendance("out"));
@@ -1292,6 +1305,7 @@
               <td style="display:flex;flex-wrap:wrap;gap:6px;">
                 <a class="pill" href="https://wa.me/?text=${waText}" target="_blank" rel="noopener">واتساب</a>
                 <button type="button" onclick="resetEmployeeFace('${emp.id}')">إعادة البصمة</button>
+                <button type="button" onclick="editEmployeePayroll('${emp.id}')">إعداد المرتب</button>
                 <button type="button" onclick="toggleEmployeeActive('${emp.id}')">${emp.active === false ? "تفعيل" : "إيقاف"}</button>
                 <button type="button" class="danger" onclick="deleteEmployee('${emp.id}')">حذف</button>
               </td>
@@ -1331,6 +1345,31 @@
       refreshPinScreenState();
     });
 
+
+    window.editEmployeePayroll = (id) => {
+      const emp=state.employees.find(x=>x.id===id);if(!emp)return;
+      const p={base:0,extra:0,bonus:0,other:0,workDays:26,sickDays:0,sickDaily:0,...(emp.payroll||{})};
+      const fields=[["الراتب الأساسي","base"],["مستحقات إضافية","extra"],["الحوافز","bonus"],["خصومات أخرى","other"],["أيام العمل بالشهر (26 افتراضيًا)","workDays"],["أيام المرضي لهذا الشهر","sickDays"],["خصم اليوم المرضي بالجنيه","sickDaily"]];
+      for(const [label,key] of fields){const v=prompt(label,String(p[key]));if(v===null)return;const n=Number(v);if(!Number.isFinite(n)||n<0){alert("أدخل رقمًا صحيحًا غير سالب");return;}p[key]=n;}
+      emp.payroll=p;saveState();renderEmployeePayroll();alert("تم حفظ إعدادات المرتب.");
+    };
+    function renderEmployeePayroll(){
+      if(!currentEmployee)return;
+      const emp=state.employees.find(x=>x.id===currentEmployee.id)||currentEmployee;currentEmployee=emp;
+      const input=document.getElementById("payrollMonth");if(!input.value)input.value=new Date().toISOString().slice(0,7);
+      const parts=input.value.split("-").map(Number),y=parts[0],m=parts[1],p=emp.payroll||{};
+      const base=Number(p.base||0),extra=Number(p.extra||0),bonus=Number(p.bonus||0),other=Number(p.other||0),wd=Math.max(1,Number(p.workDays||26)),sickDays=Number(p.sickDays||0);
+      const end=new Date(y,m,0),now=new Date(),last=(y===now.getFullYear()&&m===now.getMonth()+1)?now.getDate()-1:end.getDate();
+      const dates=new Set(state.logs.filter(l=>l.empId===emp.id&&l.type==="in").map(l=>{const d=new Date(l.timestamp);return d.getFullYear()===y&&d.getMonth()+1===m?d.getDate():0;}));
+      let present=0,absent=0,scheduled=0;const cells=[];
+      for(let d=1;d<=end.getDate();d++){const fri=new Date(y,m-1,d).getDay()===5;let st="future";if(fri)st="off";else if(d<=last){scheduled++;if(dates.has(d)){present++;st="present";}else{absent++;st="absent";}}cells.push({d,st});}
+      const sick=Math.min(sickDays,scheduled),daily=base/wd,absenceMoney=daily*absent,sickMoney=daily*sick*(Number(p.sickDaily||0)/100),ded=absenceMoney+sickMoney+other,gross=base+extra+bonus,net=gross-ded;
+      const money=n=>Number(n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}),put=(id,v)=>document.getElementById(id).textContent=v;
+      [["payrollNet",money(net)],["payrollGross",money(gross)],["payrollGrossDetail",money(gross)],["payrollDeductions",money(ded)],["payrollDeductionDetail",money(ded)],["payrollPresent",present],["payrollAbsent",absent],["payrollSick",sick],["payrollBase",money(base)],["payrollExtra",money(extra)],["payrollBonus",money(bonus)],["payrollAbsenceMoney",money(absenceMoney)],["payrollSickMoney",money(sickMoney)],["payrollOtherDeductions",money(other)],["payrollEmployeeName",emp.name||"—"],["payrollEmployeeCode",emp.pin||"—"]].forEach(x=>put(x[0],x[1]));
+      put("payrollDaysNote","أيام العمل المحتسبة: "+scheduled+" — الجمعة إجازة أسبوعية. اليوم الحالي لا يُحسب غيابًا قبل انتهائه.");
+      document.getElementById("payrollCalendar").innerHTML=cells.map(x=>'<div class="payroll-day '+x.st+'"><b>'+x.d+'</b>'+({present:"حضور",absent:"غياب",off:"إجازة",future:"—"})[x.st]+'</div>').join("");
+    }
+    document.getElementById("payrollMonth").addEventListener("change",renderEmployeePayroll);
     window.resetEmployeeFace = (empId) => {
       const emp = state.employees.find((e) => e.id === empId);
       if (!emp) return;
