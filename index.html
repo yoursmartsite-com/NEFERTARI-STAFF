@@ -438,7 +438,8 @@
 
         <!-- تبويب 1: الحضور -->
         <div id="tabAttendance">
-          <div style="margin-bottom:18px;">
+          <div class="card" style="margin-bottom:16px"><div class="card-title">تقويم الإدارة للتحكم الكامل في الحضور والغياب</div><div class="grid-2"><div class="field"><label>الموظف</label><select id="adminCalendarEmployee"></select></div><div class="field"><label>الشهر</label><input id="adminCalendarMonth" type="month"></div></div><p style="color:var(--muted);font-size:.8rem">اضغط على اليوم لتغيير حالته: تلقائي ← حضور ← غياب ← مرضي ← راحة. الراتب يتحدث تلقائياً.</p><div id="adminAttendanceCalendar" class="payroll-calendar"></div><div id="adminCalendarSummary" class="status-msg"></div></div>
+          <div style="margin-bottom:18px">
             <div class="card-title">
               <span>المتواجدون حالياً في العمل</span>
               <span class="pill" id="onDutyCount">0</span>
@@ -740,6 +741,7 @@
       employees: [demoEmployee],
       logs: [],
       leaves: [],
+      attendanceDays: {},
       settings: {
         lat: null,
         lng: null,
@@ -773,6 +775,7 @@
           employees: Array.isArray(parsed.employees) && parsed.employees.length ? parsed.employees : JSON.parse(JSON.stringify(defaultState.employees)),
           logs: Array.isArray(parsed.logs) ? parsed.logs.map((log) => log && log.approval === "pending" ? { ...log, approval: "approved", adminNote: log.adminNote || "اعتماد تلقائي بعد التحقق من الموقع" } : log) : [],
           leaves: Array.isArray(parsed.leaves) ? parsed.leaves : [],
+          attendanceDays: parsed.attendanceDays && typeof parsed.attendanceDays === "object" ? parsed.attendanceDays : {},
           settings: { ...defaultState.settings, ...(parsed.settings || {}) }
         };
       } catch {
@@ -806,7 +809,7 @@
         const response = await fetch(`${baseUrl}/attendance_system.json`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ updatedAt: Date.now(), logs: state.logs, employees: state.employees, leaves: state.leaves || [] })
+          body: JSON.stringify({ updatedAt: Date.now(), logs: state.logs, employees: state.employees, leaves: state.leaves || [], attendanceDays: state.attendanceDays || {} })
         });
         if (!response.ok) throw new Error("HTTP " + response.status);
         pill.textContent = "تمت المزامنة";
@@ -841,6 +844,7 @@
           remote.leaves.forEach((x) => leaveById.set(String(x.id), x));
           state.leaves = [...leaveById.values()];
         }
+        if (remote && remote.attendanceDays) state.attendanceDays = { ...(remote.attendanceDays || {}), ...(state.attendanceDays || {}) };
         if (remote) {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           renderEmployeesCards();
@@ -1359,16 +1363,22 @@
               return d.getFullYear() === y && d.getMonth() + 1 === m ? d.getDate() : 0;
             })
         );
-        let scheduled = 0;
+        let scheduled = 0, manualSick = 0;
         for (let d = 1; d <= lastCheck; d++) {
           if (new Date(y, m - 1, d).getDay() !== 5) {
             scheduled++;
-            if (dates.has(d)) present++;
+            const k = emp.id + "_" + y + "-" + String(m).padStart(2,"0") + "-" + String(d).padStart(2,"0");
+            const ov = (state.attendanceDays || {})[k];
+            if (ov && ov.status === "off") continue;
+            if (ov && ov.status === "present") present++;
+            else if (ov && ov.status === "absent") absent++;
+            else if (ov && ov.status === "sick") manualSick++;
+            else if (dates.has(d)) present++;
             else absent++;
           }
         }
-        sick = Number(p.sickDays || 0);
-        absent = Math.max(0, absent - sick);
+        sick = manualSick + Number(p.sickDays || 0);
+        absent = Math.max(0, absent - manualSick - Number(p.sickDays || 0));
         absenceMoney = (base / wd) * absent;
         sickMoney = (base / wd) * 0.25 * sick;
       } else {
@@ -1473,10 +1483,22 @@
 
       renderEmployeesCards();
       renderAdminLeaveRequests();
+      renderAdminAttendanceCalendar();
     }
 
     document.getElementById("filterApproval").addEventListener("change", renderAdminPanel);
 
+    function renderAdminAttendanceCalendar(){
+      const es=document.getElementById('adminCalendarEmployee'), ms=document.getElementById('adminCalendarMonth'), box=document.getElementById('adminAttendanceCalendar'); if(!es||!ms||!box)return;
+      const prev=es.value; es.innerHTML=state.employees.map(e=>'<option value="'+e.id+'">'+escapeHtml(e.name)+' — '+escapeHtml(e.pin)+'</option>').join(''); if(state.employees.some(e=>String(e.id)===prev))es.value=prev;
+      if(!ms.value)ms.value=new Date().toISOString().slice(0,7); const a=ms.value.split('-').map(Number),y=a[0],m=a[1],eid=es.value;if(!eid||!y||!m){box.innerHTML='';return;}
+      const days=new Date(y,m,0).getDate(),first=new Date(y,m-1,1).getDay(),actual=new Set(state.logs.filter(l=>String(l.empId)===String(eid)&&l.type==='in').map(l=>{const d=new Date(l.timestamp);return d.getFullYear()===y&&d.getMonth()+1===m?d.getDate():0;}));
+      const names={auto:'فعلي',present:'حضور',absent:'غياب',sick:'مرضي',off:'راحة'},colors={auto:'#2563eb',present:'#047857',absent:'#b91c1c',sick:'#a16207',off:'#64748b'};let html=['أحد','إثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'].map(x=>'<div style="text-align:center">'+x+'</div>').join('');for(let i=0;i<first;i++)html+='<div></div>';let counts={present:0,absent:0,sick:0,off:0};
+      for(let d=1;d<=days;d++){const date=y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0'),key=eid+'_'+date,ov=(state.attendanceDays||{})[key],status=ov?ov.status:(actual.has(d)?'present':(new Date(y,m-1,d).getDay()===5?'off':'auto'));if(counts[status]!==undefined)counts[status]++;const label=status==='auto'?(actual.has(d)?'حضور':'—'):names[status];html+='<button type="button" data-admin-day="'+date+'" style="background:'+colors[status]+';color:white;border:0;border-radius:8px;min-height:52px;padding:3px;font-size:.7rem"><b style="display:block">'+d+'</b>'+label+'</button>';}
+      box.innerHTML=html;box.querySelectorAll('[data-admin-day]').forEach(b=>b.addEventListener('click',()=>adminCycleAttendanceDay(eid,b.dataset.adminDay)));document.getElementById('adminCalendarSummary').textContent='حضور '+counts.present+' | غياب '+counts.absent+' | مرضي '+counts.sick+' | راحة '+counts.off;
+    }
+    function adminCycleAttendanceDay(eid,date){const key=eid+'_'+date,old=(state.attendanceDays||{})[key],seq=['auto','present','absent','sick','off'],next=seq[(seq.indexOf(old?old.status:'auto')+1)%seq.length];state.attendanceDays=state.attendanceDays||{};if(next==='auto')delete state.attendanceDays[key];else{const e=state.employees.find(x=>String(x.id)===String(eid));state.attendanceDays[key]={empId:eid,empName:e?e.name:'',date:date,status:next,updatedAt:Date.now(),updatedBy:'admin'};}saveState();renderAdminAttendanceCalendar();renderAdminPayrollSection();if(currentEmployee)renderEmployeePayroll();}
+    document.getElementById('adminCalendarEmployee').addEventListener('change',renderAdminAttendanceCalendar);document.getElementById('adminCalendarMonth').addEventListener('change',renderAdminAttendanceCalendar);
     function renderEmployeesCards() {
       const container = document.getElementById("employeesCardsList");
       if (state.employees.length === 0) {
