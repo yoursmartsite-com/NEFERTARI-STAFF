@@ -1077,7 +1077,7 @@
 
     function timeToMinutes(value) { const parts = String(value || "00:00").split(":").map(Number); return (parts[0] || 0) * 60 + (parts[1] || 0); }
 
-    function attendanceTiming(type, date) {
+    function attendanceTiming(type, date, employee) {
       const actual = date.getHours() * 60 + date.getMinutes();
       const start = timeToMinutes(employee?.shiftStart || state.settings.shiftStart || "08:00");
       const end = timeToMinutes(employee?.shiftEnd || state.settings.shiftEnd || "16:00");
