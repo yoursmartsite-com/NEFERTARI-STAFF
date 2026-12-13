@@ -449,6 +449,46 @@
     .tabs button .line-icon { width: 18px; height: 18px; flex-basis: 18px; }
     .pill .line-icon { width: 16px; height: 16px; flex-basis: 16px; }
 
+  
+    /* Visible progress feedback for app updates */
+    .pwa-update-note {
+      display: none;
+      position: fixed;
+      inset-inline: 14px;
+      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      z-index: 9999;
+      max-width: 460px;
+      margin-inline: auto;
+      padding: 16px;
+      color: var(--text, #f8fafc);
+      background: var(--surface, #172033);
+      border: 1px solid var(--primary, #c9a227);
+      border-radius: 16px;
+      box-shadow: 0 12px 40px rgba(0,0,0,.38);
+    }
+    .pwa-update-note.show { display: block; }
+    .pwa-update-note p { margin: 0 0 12px; line-height: 1.6; }
+    .pwa-update-progress { display: none; align-items: center; gap: 10px; margin: 0 0 12px; color: var(--primary, #e0b83f); font-size: .9rem; }
+    .pwa-update-progress.active { display: flex; }
+    .pwa-update-spinner {
+      width: 22px; height: 22px; flex: 0 0 22px;
+      border: 3px solid rgba(201,162,39,.22);
+      border-top-color: var(--primary, #e0b83f);
+      border-radius: 50%;
+      animation: pwaSpin .8s linear infinite;
+    }
+    .pwa-update-progress.done .pwa-update-spinner {
+      animation: none; border-color: #22c55e;
+      position: relative;
+    }
+    .pwa-update-progress.done .pwa-update-spinner::after {
+      content: "✓"; position: absolute; inset: -2px;
+      display: grid; place-items: center; color: #22c55e; font-weight: 800;
+    }
+    #btnApplyPwaUpdate:disabled { opacity: .65; cursor: wait; }
+    @keyframes pwaSpin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .pwa-update-spinner { animation-duration: 2s; } }
+
   </style>
 </head>
 <body>
@@ -731,7 +771,11 @@
 
   <canvas id="workCanvas" width="160" height="120" class="hidden"></canvas>
   <div id="pwaUpdateNote" class="pwa-update-note" role="status" aria-live="polite">
-    <p>يتوفر تحديث جديد للتطبيق.</p>
+    <p id="pwaUpdateTitle">يتوفر تحديث جديد للتطبيق.</p>
+    <div id="pwaUpdateProgress" class="pwa-update-progress" aria-live="polite">
+      <span class="pwa-update-spinner" aria-hidden="true"></span>
+      <span id="pwaUpdateStatus">جاري تجهيز التحديث...</span>
+    </div>
     <button id="btnApplyPwaUpdate" class="pwa-install-btn" type="button">تحديث الآن</button>
   </div>
 
@@ -1528,13 +1572,31 @@
       const installButton = document.getElementById('btnInstallApp');
       const updateNote = document.getElementById('pwaUpdateNote');
       const updateButton = document.getElementById('btnApplyPwaUpdate');
+      const updateTitle = document.getElementById('pwaUpdateTitle');
+      const updateProgress = document.getElementById('pwaUpdateProgress');
+      const updateStatus = document.getElementById('pwaUpdateStatus');
       let installPrompt = null;
       let waitingWorker = null;
+      let appRegistration = null;
+      let refreshing = false;
+
+      const showProgress = (message) => {
+        updateNote?.classList.add('show');
+        updateProgress?.classList.add('active');
+        updateProgress?.classList.remove('done');
+        if (updateStatus) updateStatus.textContent = message;
+        if (updateButton) {
+          updateButton.disabled = true;
+          updateButton.textContent = 'جاري التحديث...';
+        }
+      };
+
       window.addEventListener('beforeinstallprompt', (event) => {
         event.preventDefault();
         installPrompt = event;
-        installButton.classList.remove('hidden');
+        installButton?.classList.remove('hidden');
       });
+
       installButton?.addEventListener('click', async () => {
         if (!installPrompt) return;
         installPrompt.prompt();
@@ -1542,17 +1604,27 @@
         installPrompt = null;
         installButton.classList.add('hidden');
       });
+
       window.addEventListener('appinstalled', () => installButton?.classList.add('hidden'));
+
       if ('serviceWorker' in navigator && location.protocol === 'https:') {
         navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).then((registration) => {
+          appRegistration = registration;
           registration.update().catch(() => {});
           registration.addEventListener('updatefound', () => {
             const worker = registration.installing;
             if (!worker) return;
             worker.addEventListener('statechange', () => {
+              if (worker.state === 'installing') {
+                if (updateProgress?.classList.contains('active')) showProgress('جاري تنزيل ملفات التحديث...');
+              }
               if (worker.state === 'installed' && navigator.serviceWorker.controller) {
                 waitingWorker = registration.waiting || worker;
+                updateTitle.textContent = 'التحديث جاهز للتثبيت.';
                 updateNote?.classList.add('show');
+                updateProgress?.classList.remove('active');
+                updateButton.disabled = false;
+                updateButton.textContent = 'تحديث الآن';
               }
             });
           });
@@ -1561,21 +1633,52 @@
             updateNote?.classList.add('show');
           }
         }).catch((error) => console.warn('PWA registration failed:', error));
-        let refreshing = false;
+
         navigator.serviceWorker.addEventListener('controllerchange', () => {
           if (refreshing) return;
           refreshing = true;
-          location.reload();
+          updateTitle.textContent = 'تم تثبيت التحديث بنجاح';
+          showProgress('اكتمل التحديث — جاري إعادة تشغيل التطبيق...');
+          updateProgress?.classList.add('done');
+          setTimeout(() => location.reload(), 900);
         });
       }
-      updateButton?.addEventListener('click', () => {
-        if (waitingWorker) waitingWorker.postMessage({ type: 'SKIP_WAITING' });
-        else location.reload();
+
+      updateButton?.addEventListener('click', async () => {
+        if (updateButton.disabled) return;
+        showProgress('جاري بدء التحديث...');
+        if (waitingWorker) {
+          updateStatus.textContent = 'جاري تثبيت النسخة الجديدة...';
+          waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+          return;
+        }
+        if (appRegistration) {
+          try {
+            await appRegistration.update();
+            waitingWorker = appRegistration.waiting;
+            if (waitingWorker) {
+              updateStatus.textContent = 'تم تنزيل التحديث — جاري التثبيت...';
+              waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+              return;
+            }
+            updateProgress?.classList.remove('active');
+            updateTitle.textContent = 'التطبيق بالفعل على أحدث إصدار.';
+            updateButton.disabled = false;
+            updateButton.textContent = 'حسنًا';
+            updateButton.onclick = () => updateNote?.classList.remove('show');
+          } catch (error) {
+            updateStatus.textContent = 'تعذر الاتصال لتنزيل التحديث. تحقق من الإنترنت وحاول مرة أخرى.';
+            updateButton.disabled = false;
+            updateButton.textContent = 'إعادة المحاولة';
+            console.warn('PWA update failed:', error);
+          }
+        } else {
+          updateStatus.textContent = 'جاري إعادة تحميل التطبيق...';
+          setTimeout(() => location.reload(), 300);
+        }
       });
     })();
-  </script>
-
-  <script>
+  </script>  <script>
     // Add consistent, dependency-free outline icons without changing button behavior.
     (() => {
       const paths = {
