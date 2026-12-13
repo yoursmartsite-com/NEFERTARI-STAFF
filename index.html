@@ -3,6 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
   <title>نظام الحضور والانصراف الذكي — بصمة الوجه والكود الخاص</title>
   <style>
     :root {
@@ -432,6 +439,7 @@
         <span class="pill" id="liveClock">--:--:--</span>
         <span class="pill" id="syncPill">تخزين محلي</span>
         <button id="btnOpenAdmin">لوحة الإدارة</button>
+        <button id="btnInstallApp" class="pwa-install-btn hidden" type="button">تثبيت التطبيق</button>
       </div>
     </header>
 
@@ -699,6 +707,11 @@
   </div>
 
   <canvas id="workCanvas" width="160" height="120" class="hidden"></canvas>
+  <div id="pwaUpdateNote" class="pwa-update-note" role="status" aria-live="polite">
+    <p>يتوفر تحديث جديد للتطبيق.</p>
+    <button id="btnApplyPwaUpdate" class="pwa-install-btn" type="button">تحديث الآن</button>
+  </div>
+
 
   <script>
     const STORAGE_KEY = "smart_face_attendance_v1";
@@ -1431,6 +1444,58 @@
     refreshPinScreenState();
     checkGps();
     syncFirebaseIfConfigured();
+  </script>
+
+  <script>
+    (() => {
+      const installButton = document.getElementById('btnInstallApp');
+      const updateNote = document.getElementById('pwaUpdateNote');
+      const updateButton = document.getElementById('btnApplyPwaUpdate');
+      let installPrompt = null;
+      let waitingWorker = null;
+      window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        installPrompt = event;
+        installButton.classList.remove('hidden');
+      });
+      installButton?.addEventListener('click', async () => {
+        if (!installPrompt) return;
+        installPrompt.prompt();
+        await installPrompt.userChoice;
+        installPrompt = null;
+        installButton.classList.add('hidden');
+      });
+      window.addEventListener('appinstalled', () => installButton?.classList.add('hidden'));
+      if ('serviceWorker' in navigator && location.protocol === 'https:') {
+        navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).then((registration) => {
+          registration.update().catch(() => {});
+          registration.addEventListener('updatefound', () => {
+            const worker = registration.installing;
+            if (!worker) return;
+            worker.addEventListener('statechange', () => {
+              if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+                waitingWorker = registration.waiting || worker;
+                updateNote?.classList.add('show');
+              }
+            });
+          });
+          if (registration.waiting && navigator.serviceWorker.controller) {
+            waitingWorker = registration.waiting;
+            updateNote?.classList.add('show');
+          }
+        }).catch((error) => console.warn('PWA registration failed:', error));
+        let refreshing = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (refreshing) return;
+          refreshing = true;
+          location.reload();
+        });
+      }
+      updateButton?.addEventListener('click', () => {
+        if (waitingWorker) waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+        else location.reload();
+      });
+    })();
   </script>
 </body>
 </html>
