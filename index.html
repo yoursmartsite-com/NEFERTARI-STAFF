@@ -2231,9 +2231,10 @@
     checkGps();
     firebaseLoadPromise = loadFirebaseState();
     // تحديث طلبات الإجازة وحالاتها تلقائياً بين جهاز الموظف والإدارة
+    // مزامنة سريعة للحضور والرواتب بين جهاز الموظف ولوحة الإدارة.
     setInterval(() => {
-      if (!firebaseSyncBusy) loadFirebaseState();
-    }, 15000);
+      if (!firebaseSyncBusy && document.visibilityState !== "hidden") loadFirebaseState();
+    }, 2000);
   </script>
 </body>
 </html>
