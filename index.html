@@ -719,7 +719,7 @@
           <div class="table-wrap">
             <table>
               <thead>
-                <tr><th>الموظف</th><th>الكود</th><th>الوظيفة</th><th>الأساسي</th><th>المستحقات</th><th>الخصومات</th><th>الصافي</th><th>المقاسات والهاتف</th><th>إجراء</th></tr>
+                <tr><th>الموظف</th><th>الكود</th><th>الوظيفة</th><th>الأساسي</th><th>الحضور</th><th>الغياب</th><th>خصم الغياب</th><th>المرضي</th><th>خصم المرضي</th><th>خصم التأخير</th><th>إجمالي الخصومات</th><th>الصافي</th><th>المقاسات والهاتف</th><th>إجراء</th></tr>
               </thead>
               <tbody id="adminPayrollSummaryBody"></tbody>
             </table>
@@ -1861,33 +1861,39 @@
       const lastCheck = y === now.getFullYear() && m === now.getMonth()+1 ? now.getDate()-1 : lastDay;
       const tbody = document.getElementById("adminPayrollSummaryBody");
       tbody.innerHTML = state.employees.map(e => {
-        const p = e.payroll || {}, base = Number(p.base || 0);
-        const gross = base;
-        let absenceMoney = Number(p.absenceMoney || 0), sickMoney = Number(p.sickMoney || 0);
+        const p = e.payroll || {}, base = Number(p.base || 0), gross = base;
+        let present = 0, absent = 0, sick = 0, absenceMoney = 0, sickMoney = 0;
         if (p.mode === "auto") {
           const wd = Math.max(1, Number(p.workDays || 26));
-          const actual = new Set(state.logs.filter(l => l.empId === e.id && l.type === "in").map(l => {
+          const actual = new Set(state.logs.filter(l => String(l.empId) === String(e.id) && l.type === "in").map(l => {
             const d = new Date(l.timestamp);
             return d.getFullYear() === y && d.getMonth()+1 === m ? d.getDate() : 0;
           }));
-          let absent = 0, sick = Number(p.sickDays || 0);
           for (let d=1; d<=lastCheck; d++) {
             const date = y + "-" + String(m).padStart(2,"0") + "-" + String(d).padStart(2,"0");
             const ov = (state.attendanceDays || {})[e.id + "_" + date];
             if (ov && ov.status === "off") continue;
-            if (ov && ov.status === "present") continue;
+            if (ov && ov.status === "present") { present++; continue; }
             if (ov && ov.status === "sick") { sick++; continue; }
             if (ov && ov.status === "absent") { absent++; continue; }
             if (new Date(y,m-1,d).getDay() === 5) continue;
-            if (!actual.has(d)) absent++;
+            if (actual.has(d)) present++; else absent++;
           }
+          // أيام المرضي المسجلة يدويًا تضاف فقط في الوضع التلقائي.
+          sick += Number(p.sickDays || 0);
           absenceMoney = (base / wd) * absent;
           sickMoney = (base / wd) * 0.25 * sick;
+        } else {
+          present = Number(p.presentDays || 0);
+          absent = Number(p.absentDays || 0);
+          sick = Number(p.sickDays || 0);
+          absenceMoney = Number(p.absenceMoney || 0);
+          sickMoney = Number(p.sickMoney || 0);
         }
-        const lateDed = state.logs.filter(l => l.empId === e.id && l.type === "in" && new Date(l.timestamp).getFullYear() === y && new Date(l.timestamp).getMonth()+1 === m).reduce((sum,l) => sum + (Number(l.lateDeduction)||0),0);
+        const lateDed = state.logs.filter(l => String(l.empId) === String(e.id) && l.type === "in" && new Date(l.timestamp).getFullYear() === y && new Date(l.timestamp).getMonth()+1 === m).reduce((sum,l) => sum + (Number(l.lateDeduction)||0),0);
         const ded = absenceMoney + sickMoney + Number(p.other || 0) + lateDed;
         const net = gross - ded;
-        return '<tr><td>' + escapeHtml(e.name) + '</td><td><strong>' + escapeHtml(e.pin) + '</strong></td><td>' + escapeHtml(e.role || "-") + '</td><td>' + base.toFixed(2) + '</td><td>' + gross.toFixed(2) + '</td><td style="color:#fca5a5;">' + ded.toFixed(2) + ' <small>(غياب ومرضي وتأخير ' + lateDed.toFixed(2) + ')</small></td><td style="color:#6ee7b7;font-weight:700;">' + net.toFixed(2) + '</td><td>تيشرت: ' + escapeHtml(e.shirtSize || "-") + ' | حذاء: ' + escapeHtml(e.shoeSize || "-") + ' | ' + escapeHtml(e.phone || "-") + '</td><td><button type="button" onclick="loadPayrollFormForEmployee(\'' + e.id + '\')">تعديل</button></td></tr>';
+        return '<tr><td>' + escapeHtml(e.name) + '</td><td><strong>' + escapeHtml(e.pin) + '</strong></td><td>' + escapeHtml(e.role || "-") + '</td><td>' + base.toFixed(2) + '</td><td>' + present + '</td><td style="color:#fca5a5;">' + absent + '</td><td style="color:#fca5a5;">' + absenceMoney.toFixed(2) + '</td><td>' + sick + '</td><td>' + sickMoney.toFixed(2) + '</td><td>' + lateDed.toFixed(2) + '</td><td style="color:#fca5a5;">' + ded.toFixed(2) + '</td><td style="color:#6ee7b7;font-weight:700;">' + net.toFixed(2) + '</td><td>تيشرت: ' + escapeHtml(e.shirtSize || "-") + ' | حذاء: ' + escapeHtml(e.shoeSize || "-") + ' | ' + escapeHtml(e.phone || "-") + '</td><td><button type="button" onclick="loadPayrollFormForEmployee(\'' + e.id + '\')">تعديل</button></td></tr>';
       }).join("");
     }
 
