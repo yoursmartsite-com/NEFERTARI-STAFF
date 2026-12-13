@@ -319,8 +319,6 @@
                     <b id="payrollGrossDetail" style="direction:ltr;">0.00</b>
                   </div>
                   <div class="pay-row"><span>الراتب الأساسي</span><b id="payrollBase">0.00</b></div>
-                  <div class="pay-row"><span>مستحقات أخرى 1</span><b id="payrollExtra">0.00</b></div>
-                  <div class="pay-row"><span id="payrollBonusLabel">قيمة الحافز</span><b id="payrollBonus">0.00</b></div>
                 </div>
 
                 <!-- الخصومات -->
@@ -533,18 +531,6 @@
               <div class="field">
                 <label>الراتب الأساسي (جنيه)</label>
                 <input type="number" step="0.01" id="admPayBase" placeholder="6796.71" />
-              </div>
-              <div class="field">
-                <label>مستحقات أخرى 1 (جنيه)</label>
-                <input type="number" step="0.01" id="admPayExtra" placeholder="503.00" />
-              </div>
-              <div class="field">
-                <label>قيمة الحافز (جنيه)</label>
-                <input type="number" step="0.01" id="admPayBonus" placeholder="760.56" />
-              </div>
-              <div class="field">
-                <label>نسبة الحافز للعرض (%)</label>
-                <input type="text" id="admPayBonusPct" placeholder="1.08" />
               </div>
               <div class="field">
                 <label>طريقة احتساب أيام الحضور والغياب</label>
@@ -1347,8 +1333,8 @@
 
       const p = emp.payroll || {};
       const base = Number(p.base || 0);
-      const extra = Number(p.extra || 0);
-      const bonus = Number(p.bonus || 0);
+      const extra = 0;
+      const bonus = 0;
       const other = Number(p.other || 0);
       let present = 0, absent = 0, sick = 0, absenceMoney = 0, sickMoney = 0;
 
@@ -1388,7 +1374,7 @@
         sickMoney = Number(p.sickMoney || 0);
       }
 
-      const gross = base + extra + bonus;
+      const gross = base;
       const monthLateDeduction = state.logs.filter((l) => l.empId === emp.id && l.type === "in" && new Date(l.timestamp).getFullYear() === y && new Date(l.timestamp).getMonth() + 1 === m).reduce((sum, l) => sum + (Number(l.lateDeduction) || 0), 0);
       const ded = absenceMoney + sickMoney + other + monthLateDeduction;
       const net = gross - ded;
@@ -1403,9 +1389,6 @@
       document.getElementById("payrollAbsent").textContent = absent;
       document.getElementById("payrollSick").textContent = sick;
       document.getElementById("payrollBase").textContent = fmt(base);
-      document.getElementById("payrollExtra").textContent = fmt(extra);
-      document.getElementById("payrollBonus").textContent = fmt(bonus);
-      document.getElementById("payrollBonusLabel").textContent = p.bonusPct ? `قيمة الحافز (${p.bonusPct}%)` : "قيمة الحافز";
       document.getElementById("payrollAbsenceMoney").textContent = fmt(absenceMoney);
       document.getElementById("payrollSickMoney").textContent = fmt(sickMoney);
       document.getElementById("payrollOtherDeductions").textContent = fmt(other + monthLateDeduction);
@@ -1640,7 +1623,7 @@
       const tbody = document.getElementById("adminPayrollSummaryBody");
       tbody.innerHTML = state.employees.map(e => {
         const p = e.payroll || {}, base = Number(p.base || 0);
-        const gross = base + Number(p.extra || 0) + Number(p.bonus || 0);
+        const gross = base;
         let absenceMoney = Number(p.absenceMoney || 0), sickMoney = Number(p.sickMoney || 0);
         if (p.mode === "auto") {
           const wd = Math.max(1, Number(p.workDays || 26));
@@ -1683,9 +1666,6 @@
       preset.value = currentStart === "08:00" && currentEnd === "16:00" ? "morning" : currentStart === "16:00" && currentEnd === "22:00" ? "evening" : "custom";
       document.getElementById("admEmpGrace").value = emp.graceMinutes ?? state.settings.graceMinutes ?? 0;
       document.getElementById("admPayBase").value = p.base ?? 0;
-      document.getElementById("admPayExtra").value = p.extra ?? 0;
-      document.getElementById("admPayBonus").value = p.bonus ?? 0;
-      document.getElementById("admPayBonusPct").value = p.bonusPct ?? "";
       document.getElementById("admPayMode").value = p.mode || "manual";
       document.getElementById("admPayWorkDays").value = p.workDays ?? 26;
       document.getElementById("admPayPresentDays").value = p.presentDays ?? 0;
@@ -1720,9 +1700,9 @@
         emp.payroll = {
           mode: document.getElementById("admPayMode").value,
           base: Number(document.getElementById("admPayBase").value || 0),
-          extra: Number(document.getElementById("admPayExtra").value || 0),
-          bonus: Number(document.getElementById("admPayBonus").value || 0),
-          bonusPct: document.getElementById("admPayBonusPct").value.trim(),
+          extra: 0,
+          bonus: 0,
+          bonusPct: "",
           workDays: Number(document.getElementById("admPayWorkDays").value || 26),
           presentDays: Number(document.getElementById("admPayPresentDays").value || 0),
           absentDays: Number(document.getElementById("admPayAbsentDays").value || 0),
@@ -1751,13 +1731,13 @@
     });
 
     document.getElementById("btnExportPayrollCsv").addEventListener("click", () => {
-      const rows = [["الاسم", "الكود", "الوظيفة", "الأساسي", "مستحقات أخرى", "الحافز", "إجمالي المستحقات", "الغياب", "المرضي", "خصم التأخير", "خصومات أخرى", "صافي المرتب", "مقاس التيشرت", "مقاس الحذاء", "الهاتف"]];
+      const rows = [["الاسم", "الكود", "الوظيفة", "الأساسي", "إجمالي المستحقات", "الغياب", "المرضي", "خصم التأخير", "خصومات أخرى", "صافي المرتب", "مقاس التيشرت", "مقاس الحذاء", "الهاتف"]];
       state.employees.forEach((e) => {
         const p = e.payroll || {};
         const gross = Number(p.base || 0) + Number(p.extra || 0) + Number(p.bonus || 0);
         const lateDed = state.logs.filter((l) => l.empId === e.id && l.type === "in" && new Date(l.timestamp).getFullYear() === new Date().getFullYear() && new Date(l.timestamp).getMonth() === new Date().getMonth()).reduce((sum, l) => sum + (Number(l.lateDeduction) || 0), 0);
         const ded = Number(p.absenceMoney || 0) + Number(p.sickMoney || 0) + Number(p.other || 0) + lateDed;
-        rows.push([e.name, e.pin, e.role || "", p.base || 0, p.extra || 0, p.bonus || 0, gross.toFixed(2), p.absenceMoney || 0, p.sickMoney || 0, lateDed.toFixed(2), p.other || 0, (gross - ded).toFixed(2), e.shirtSize || "", e.shoeSize || "", e.phone || ""]);
+        rows.push([e.name, e.pin, e.role || "", p.base || 0, gross.toFixed(2), p.absenceMoney || 0, p.sickMoney || 0, lateDed.toFixed(2), p.other || 0, (gross - ded).toFixed(2), e.shirtSize || "", e.shoeSize || "", e.phone || ""]);
       });
       const csv = "\uFEFF" + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
       const a = document.createElement("a");
