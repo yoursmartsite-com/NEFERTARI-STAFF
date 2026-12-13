@@ -810,8 +810,9 @@
         });
         if (!response.ok) throw new Error("HTTP " + response.status);
         pill.textContent = "تمت المزامنة";
-      } catch {
-        pill.textContent = "تخزين محلي";
+      } catch (err) {
+        pill.textContent = "فشل رفع السحابة";
+        pill.title = "سبب فشل المزامنة: " + (err?.message || "خطأ اتصال") + " — راجع صلاحيات Firebase Realtime Database.";
       } finally {
         firebaseSyncBusy = false;
       }
@@ -849,9 +850,10 @@
         firebaseLoadOk = true;
         pill.textContent = "متصل بالسحابة";
         return true;
-      } catch {
+      } catch (err) {
         firebaseLoadOk = false;
         pill.textContent = "تعذر الاتصال بالسحابة";
+        pill.title = "سبب فشل الاتصال: " + (err?.message || "خطأ اتصال") + " — لا تفتح قواعد قاعدة البيانات للعامة.";
         return false;
       }
     }
@@ -1467,7 +1469,7 @@
       };
       tbody.innerHTML = filtered.length === 0
         ? `<tr><td colspan="9" style="text-align:center;color:var(--muted);">لا توجد سجلات حضور مطابقة</td></tr>`
-        : filtered.map((l) => `<tr><td><img class="avatar" src="${l.photo || ""}" alt="${l.empName}" onclick="openInspectModal('${l.id}')" style="cursor:pointer;" /></td><td>${l.empName}</td><td>${l.pin}</td><td>${l.type === "in" ? "حضور" : "انصراف"}</td><td>${new Date(l.timestamp).toLocaleString("ar-EG")}</td><td>${l.similarity}%</td><td>${l.location}</td><td>${badgeMap[l.approval] || badgeMap.approved}${l.type === "in" && l.lateMinutes ? `<div style="color:#fca5a5;font-size:.75rem;margin-top:4px;">تأخير ${l.lateMinutes} د — خصم ${(l.lateDeduction || 0).toFixed(2)} ج</div>` : l.type === "out" && l.earlyMinutes ? `<div style="color:#fcd34d;font-size:.75rem;margin-top:4px;">انصراف مبكر ${l.earlyMinutes} د</div>` : ""}</td><td><button type="button" onclick="openInspectModal('${l.id}')">فحص</button> <button type="button" onclick="openEditAttendanceFromRow(this)">تعديل</button></td></tr>`).join("");
+        : filtered.map((l) => `<tr><td><img class="avatar" src="${l.photo || ""}" alt="${l.empName}" onclick="openInspectModal('${l.id}')" style="cursor:pointer;" /></td><td>${l.empName}</td><td>${l.pin}</td><td>${l.type === "in" ? "حضور" : "انصراف"}</td><td>${new Date(l.timestamp).toLocaleString("ar-EG")}</td><td>${l.similarity}%</td><td>${l.location}</td><td>${badgeMap[l.approval] || badgeMap.approved}${l.type === "in" && l.lateMinutes ? `<div style="color:#fca5a5;font-size:.75rem;margin-top:4px;">تأخير ${l.lateMinutes} د — خصم ${(l.lateDeduction || 0).toFixed(2)} ج</div>` : l.type === "out" && l.earlyMinutes ? `<div style="color:#fcd34d;font-size:.75rem;margin-top:4px;">انصراف مبكر ${l.earlyMinutes} د</div>` : ""}</td><td><button type="button" onclick="openInspectModal('${l.id}')">فحص</button> <button type="button" class="warning" onclick="openEditAttendance('${l.id}')">تعديل السجل</button></td></tr>`).join("");
 
       renderEmployeesCards();
       renderAdminLeaveRequests();
@@ -1782,11 +1784,6 @@
 
 
     let editingAttendanceId = null;
-    function openEditAttendanceFromRow(button) {
-      const action = button.parentElement.querySelector("button");
-      const match = action && action.getAttribute("onclick").match(/openInspectModal\('([^']+)'\)/);
-      if (match) openEditAttendance(match[1]);
-    }
     function openEditAttendance(id) {
       const log = state.logs.find(x => x.id === id);
       if (!log) return;
