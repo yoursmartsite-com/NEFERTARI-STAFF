@@ -1390,7 +1390,7 @@
       };
       tbody.innerHTML = filtered.length === 0
         ? `<tr><td colspan="9" style="text-align:center;color:var(--muted);">لا توجد سجلات حضور مطابقة</td></tr>`
-        : filtered.map((l) => `<tr><td><img class="avatar" src="${l.photo || ""}" alt="${l.empName}" onclick="openInspectModal('${l.id}')" style="cursor:pointer;" /></td><td>${l.empName}</td><td>${l.pin}</td><td>${l.type === "in" ? "حضور" : "انصراف"}</td><td>${new Date(l.timestamp).toLocaleString("ar-EG")}</td><td>${l.similarity}%</td><td>${l.location}</td><td>${badgeMap[l.approval] || badgeMap.pending}</td><td><button type="button" onclick="openInspectModal('${l.id}')">فحص</button></td></tr>`).join("");
+        : filtered.map((l) => `<tr><td><img class="avatar" src="${l.photo || ""}" alt="${l.empName}" onclick="openInspectModal('${l.id}')" style="cursor:pointer;" /></td><td>${l.empName}</td><td>${l.pin}</td><td>${l.type === "in" ? "حضور" : "انصراف"}</td><td>${new Date(l.timestamp).toLocaleString("ar-EG")}</td><td>${l.similarity}%</td><td>${l.location}</td><td>${badgeMap[l.approval] || badgeMap.approved}${l.type === "in" && l.lateMinutes ? `<div style="color:#fca5a5;font-size:.75rem;margin-top:4px;">تأخير ${l.lateMinutes} د — خصم ${(l.lateDeduction || 0).toFixed(2)} ج</div>` : l.type === "out" && l.earlyMinutes ? `<div style="color:#fcd34d;font-size:.75rem;margin-top:4px;">انصراف مبكر ${l.earlyMinutes} د</div>` : ""}</td><td><button type="button" onclick="openInspectModal('${l.id}')">فحص</button></td></tr>`).join("");
 
       renderEmployeesCards();
     }
