@@ -583,6 +583,18 @@
               <label>الحد الأدنى لنسبة التطابق (%)</label>
               <input type="number" id="setThreshold" min="10" max="99" value="65" />
             </div>
+            <div class="field">
+              <label>موعد بداية الشيفت (الحضور)</label>
+              <input type="time" id="setShiftStart" value="08:00" />
+            </div>
+            <div class="field">
+              <label>موعد نهاية الشيفت (الانصراف)</label>
+              <input type="time" id="setShiftEnd" value="16:00" />
+            </div>
+            <div class="field">
+              <label>سماح التأخير بالدقائق</label>
+              <input type="number" id="setGraceMinutes" min="0" max="60" value="0" />
+            </div>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
             <button type="button" id="btnUseCurrentGps">تحديد إحداثيات موقعي الحالي</button>
@@ -695,6 +707,9 @@
         lng: null,
         radius: 250,
         threshold: 65,
+        shiftStart: "08:00",
+        shiftEnd: "16:00",
+        graceMinutes: 0,
         blockOutside: true,
         adminPin: "1234",
         firebaseUrl: "https://field-guard-4cbb8-default-rtdb.europe-west1.firebasedatabase.app"
@@ -1048,6 +1063,29 @@
       }
     }
 
+    function timeToMinutes(value) { const parts = String(value || "00:00").split(":").map(Number); return (parts[0] || 0) * 60 + (parts[1] || 0); }
+
+    function attendanceTiming(type, date) {
+      const actual = date.getHours() * 60 + date.getMinutes();
+      const start = timeToMinutes(state.settings.shiftStart || "08:00");
+      const end = timeToMinutes(state.settings.shiftEnd || "16:00");
+      const grace = Math.max(0, Number(state.settings.graceMinutes || 0));
+      if (type === "in") {
+        const lateMinutes = Math.max(0, actual - start - grace);
+        return { lateMinutes, earlyMinutes: 0, shiftStatus: lateMinutes ? "late" : "on-time" };
+      }
+      const earlyMinutes = Math.max(0, end - actual);
+      return { lateMinutes: 0, earlyMinutes, shiftStatus: earlyMinutes ? "early-leave" : "on-time" };
+    }
+
+    function lateDeductionFor(emp, lateMinutes) {
+      const p = emp?.payroll || {};
+      const base = Math.max(0, Number(p.base || 0));
+      const workDays = Math.max(1, Number(p.workDays || 26));
+      const shiftHours = Math.max(1, (timeToMinutes(state.settings.shiftEnd || "16:00") - timeToMinutes(state.settings.shiftStart || "08:00")) / 60);
+      return Math.round((base / (workDays * shiftHours * 60)) * Math.max(0, Number(lateMinutes || 0)) * 100) / 100;
+    }
+
     async function recordAttendance(type) {
       if (!currentEmployee) return;
       if (!currentCaptureDataUrl) {
@@ -1079,22 +1117,30 @@
         showFeedback("workFeedback", `أنت خارج نطاق المقر (${dist} متر). تم منع التسجيل.`, "err");
         return;
       }
+      const attendanceDate = new Date();
+      const timing = attendanceTiming(type, attendanceDate);
+      const lateDeduction = type === "in" ? lateDeductionFor(currentEmployee, timing.lateMinutes) : 0;
       state.logs.unshift({
         id: "log_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
         empId: currentEmployee.id,
         empName: currentEmployee.name,
         pin: currentEmployee.pin,
         type,
-        timestamp: new Date().toISOString(),
+        timestamp: attendanceDate.toISOString(),
         similarity: currentSimilarity,
+        ...timing,
+        lateDeduction,
         location: `${currentCoords.lat.toFixed(5)}, ${currentCoords.lng.toFixed(5)} (${dist}م)`,
         photo: currentCaptureDataUrl,
-        approval: "pending",
+        approval: "approved",
         adminNote: ""
       });
       saveState();
       currentCaptureDataUrl = null;
-      showFeedback("workFeedback", `تم تسجيل ${type === "in" ? "الحضور" : "الانصراف"} بنجاح داخل المقر.`, "ok");
+      const timingMessage = type === "in"
+        ? (timing.lateMinutes ? ` — تأخير ${timing.lateMinutes} دقيقة، خصم ${lateDeduction.toFixed(2)} جنيه` : " — حضور في الموعد")
+        : (timing.earlyMinutes ? ` — انصراف مبكر ${timing.earlyMinutes} دقيقة` : " — انصراف في الموعد");
+      showFeedback("workFeedback", `تم تسجيل ${type === "in" ? "الحضور" : "الانصراف"} تلقائيًا داخل المقر${timingMessage}.`, "ok");
       renderEmployeeHistory();
       startCamera();
     }
@@ -1115,7 +1161,7 @@
           rejected: `<span class="badge rejected">مرفوض</span>`
         };
         tbody.innerHTML = myLogs
-          .map((l) => `<tr><td>${l.type === "in" ? "حضور" : "انصراف"}</td><td>${new Date(l.timestamp).toLocaleString("ar-EG")}</td><td>${l.similarity}%</td><td>${l.location}</td><td>${badgeMap[l.approval] || badgeMap.pending}</td><td>${l.adminNote || "-"}</td></tr>`)
+          .map((l) => `<tr><td>${l.type === "in" ? "حضور" : "انصراف"}</td><td>${new Date(l.timestamp).toLocaleString("ar-EG")}</td><td>${l.similarity}%</td><td>${l.location}</td><td>${badgeMap[l.approval] || badgeMap.approved}</td><td>${l.type === "in" && l.lateMinutes ? `تأخير ${l.lateMinutes} د — خصم ${(l.lateDeduction || 0).toFixed(2)} ج` : l.type === "out" && l.earlyMinutes ? `انصراف مبكر ${l.earlyMinutes} د` : (l.adminNote || "-")}</td></tr>`)
           .join("");
       }
       renderAttendanceCalendar();
@@ -1259,7 +1305,8 @@
       }
 
       const gross = base + extra + bonus;
-      const ded = absenceMoney + sickMoney + other;
+      const monthLateDeduction = state.logs.filter((l) => l.empId === emp.id && l.type === "in" && new Date(l.timestamp).getFullYear() === y && new Date(l.timestamp).getMonth() + 1 === m).reduce((sum, l) => sum + (Number(l.lateDeduction) || 0), 0);
+      const ded = absenceMoney + sickMoney + other + monthLateDeduction;
       const net = gross - ded;
       const fmt = (n) => Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -1277,7 +1324,7 @@
       document.getElementById("payrollBonusLabel").textContent = p.bonusPct ? `قيمة الحافز (${p.bonusPct}%)` : "قيمة الحافز";
       document.getElementById("payrollAbsenceMoney").textContent = fmt(absenceMoney);
       document.getElementById("payrollSickMoney").textContent = fmt(sickMoney);
-      document.getElementById("payrollOtherDeductions").textContent = fmt(other);
+      document.getElementById("payrollOtherDeductions").textContent = fmt(other + monthLateDeduction);
     }
 
     document.getElementById("payrollMonth").addEventListener("change", renderEmployeePayroll);
@@ -1469,7 +1516,8 @@
         .map((e) => {
           const p = e.payroll || {};
           const gross = Number(p.base || 0) + Number(p.extra || 0) + Number(p.bonus || 0);
-          const ded = Number(p.absenceMoney || 0) + Number(p.sickMoney || 0) + Number(p.other || 0);
+          const lateDed = state.logs.filter((l) => l.empId === e.id && l.type === "in" && new Date(l.timestamp).getFullYear() === new Date().getFullYear() && new Date(l.timestamp).getMonth() === new Date().getMonth()).reduce((sum, l) => sum + (Number(l.lateDeduction) || 0), 0);
+          const ded = Number(p.absenceMoney || 0) + Number(p.sickMoney || 0) + Number(p.other || 0) + lateDed;
           const net = gross - ded;
           return `<tr>
             <td>${e.name}</td>
@@ -1477,7 +1525,7 @@
             <td>${e.role || "-"}</td>
             <td>${Number(p.base || 0).toFixed(2)}</td>
             <td>${gross.toFixed(2)}</td>
-            <td style="color:#fca5a5;">${ded.toFixed(2)}</td>
+            <td style="color:#fca5a5;">${ded.toFixed(2)} <small>(منها تأخير ${lateDed.toFixed(2)})</small></td>
             <td style="color:#6ee7b7;font-weight:700;">${net.toFixed(2)}</td>
             <td>تيشرت: ${e.shirtSize || "-"} | حذاء: ${e.shoeSize || "-"} | ${e.phone || "-"}</td>
             <td><button type="button" onclick="loadPayrollFormForEmployee('${e.id}')">تعديل</button></td>
@@ -1550,12 +1598,13 @@
     });
 
     document.getElementById("btnExportPayrollCsv").addEventListener("click", () => {
-      const rows = [["الاسم", "الكود", "الوظيفة", "الأساسي", "مستحقات أخرى", "الحافز", "إجمالي المستحقات", "الغياب", "المرضي", "خصومات أخرى", "صافي المرتب", "مقاس التيشرت", "مقاس الحذاء", "الهاتف"]];
+      const rows = [["الاسم", "الكود", "الوظيفة", "الأساسي", "مستحقات أخرى", "الحافز", "إجمالي المستحقات", "الغياب", "المرضي", "خصم التأخير", "خصومات أخرى", "صافي المرتب", "مقاس التيشرت", "مقاس الحذاء", "الهاتف"]];
       state.employees.forEach((e) => {
         const p = e.payroll || {};
         const gross = Number(p.base || 0) + Number(p.extra || 0) + Number(p.bonus || 0);
-        const ded = Number(p.absenceMoney || 0) + Number(p.sickMoney || 0) + Number(p.other || 0);
-        rows.push([e.name, e.pin, e.role || "", p.base || 0, p.extra || 0, p.bonus || 0, gross.toFixed(2), p.absenceMoney || 0, p.sickMoney || 0, p.other || 0, (gross - ded).toFixed(2), e.shirtSize || "", e.shoeSize || "", e.phone || ""]);
+        const lateDed = state.logs.filter((l) => l.empId === e.id && l.type === "in" && new Date(l.timestamp).getFullYear() === new Date().getFullYear() && new Date(l.timestamp).getMonth() === new Date().getMonth()).reduce((sum, l) => sum + (Number(l.lateDeduction) || 0), 0);
+        const ded = Number(p.absenceMoney || 0) + Number(p.sickMoney || 0) + Number(p.other || 0) + lateDed;
+        rows.push([e.name, e.pin, e.role || "", p.base || 0, p.extra || 0, p.bonus || 0, gross.toFixed(2), p.absenceMoney || 0, p.sickMoney || 0, lateDed.toFixed(2), p.other || 0, (gross - ded).toFixed(2), e.shirtSize || "", e.shoeSize || "", e.phone || ""]);
       });
       const csv = "\uFEFF" + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
       const a = document.createElement("a");
@@ -1600,6 +1649,9 @@
       document.getElementById("setLng").value = state.settings.lng ?? "";
       document.getElementById("setRadius").value = state.settings.radius ?? 250;
       document.getElementById("setThreshold").value = state.settings.threshold ?? 65;
+      document.getElementById("setShiftStart").value = state.settings.shiftStart || "08:00";
+      document.getElementById("setShiftEnd").value = state.settings.shiftEnd || "16:00";
+      document.getElementById("setGraceMinutes").value = state.settings.graceMinutes ?? 0;
       document.getElementById("setAdminPin").value = state.settings.adminPin ?? "1234";
       document.getElementById("setFirebaseUrl").value = state.settings.firebaseUrl ?? "";
     }
@@ -1615,6 +1667,9 @@
       state.settings.lng = lngRaw === "" ? null : Number(lngRaw);
       state.settings.radius = Number(document.getElementById("setRadius").value || 250);
       state.settings.threshold = Number(document.getElementById("setThreshold").value || 65);
+      state.settings.shiftStart = document.getElementById("setShiftStart").value || "08:00";
+      state.settings.shiftEnd = document.getElementById("setShiftEnd").value || "16:00";
+      state.settings.graceMinutes = Math.max(0, Math.min(60, Number(document.getElementById("setGraceMinutes").value || 0)));
       const newPin = document.getElementById("setAdminPin").value.trim();
       if (newPin) state.settings.adminPin = newPin;
       state.settings.firebaseUrl = document.getElementById("setFirebaseUrl").value.trim();
