@@ -666,7 +666,8 @@
   </div>
 
   <!-- نافذة مقارنة الوجهين والاعتماد -->
-  <div id="inspectModal" class="modal-backdrop">
+  <div id="editAttendanceModal" class="modal-backdrop"><div class="modal"><div class="card-title"><span>تعديل سجل الحضور والانصراف</span><button type="button" id="btnCloseEditAttendance">إغلاق</button></div><div class="field"><label>نوع السجل</label><select id="editAttendanceType"><option value="in">حضور</option><option value="out">انصراف</option></select></div><div class="field"><label>التاريخ والوقت</label><input type="datetime-local" id="editAttendanceTime" /></div><div class="field"><label>سبب التعديل (إلزامي)</label><textarea id="editAttendanceReason" rows="2"></textarea></div><div class="status-msg warn">سيتم حفظ سبب التعديل في سجل التدقيق، ولن تتغير صورة الإثبات أو بيانات الموقع الأصلية.</div><button type="button" class="primary" id="btnSaveAttendanceEdit">حفظ التعديل</button></div></div>
+<div id="inspectModal" class="modal-backdrop">
     <div class="modal">
       <div class="card-title">
         <span id="inspectTitle">فحص ومقارنة الوجهين</span>
@@ -1466,7 +1467,7 @@
       };
       tbody.innerHTML = filtered.length === 0
         ? `<tr><td colspan="9" style="text-align:center;color:var(--muted);">لا توجد سجلات حضور مطابقة</td></tr>`
-        : filtered.map((l) => `<tr><td><img class="avatar" src="${l.photo || ""}" alt="${l.empName}" onclick="openInspectModal('${l.id}')" style="cursor:pointer;" /></td><td>${l.empName}</td><td>${l.pin}</td><td>${l.type === "in" ? "حضور" : "انصراف"}</td><td>${new Date(l.timestamp).toLocaleString("ar-EG")}</td><td>${l.similarity}%</td><td>${l.location}</td><td>${badgeMap[l.approval] || badgeMap.approved}${l.type === "in" && l.lateMinutes ? `<div style="color:#fca5a5;font-size:.75rem;margin-top:4px;">تأخير ${l.lateMinutes} د — خصم ${(l.lateDeduction || 0).toFixed(2)} ج</div>` : l.type === "out" && l.earlyMinutes ? `<div style="color:#fcd34d;font-size:.75rem;margin-top:4px;">انصراف مبكر ${l.earlyMinutes} د</div>` : ""}</td><td><button type="button" onclick="openInspectModal('${l.id}')">فحص</button></td></tr>`).join("");
+        : filtered.map((l) => `<tr><td><img class="avatar" src="${l.photo || ""}" alt="${l.empName}" onclick="openInspectModal('${l.id}')" style="cursor:pointer;" /></td><td>${l.empName}</td><td>${l.pin}</td><td>${l.type === "in" ? "حضور" : "انصراف"}</td><td>${new Date(l.timestamp).toLocaleString("ar-EG")}</td><td>${l.similarity}%</td><td>${l.location}</td><td>${badgeMap[l.approval] || badgeMap.approved}${l.type === "in" && l.lateMinutes ? `<div style="color:#fca5a5;font-size:.75rem;margin-top:4px;">تأخير ${l.lateMinutes} د — خصم ${(l.lateDeduction || 0).toFixed(2)} ج</div>` : l.type === "out" && l.earlyMinutes ? `<div style="color:#fcd34d;font-size:.75rem;margin-top:4px;">انصراف مبكر ${l.earlyMinutes} د</div>` : ""}</td><td><button type="button" onclick="openInspectModal('${l.id}')">فحص</button> <button type="button" onclick="openEditAttendanceFromRow(this)">تعديل</button></td></tr>`).join("");
 
       renderEmployeesCards();
       renderAdminLeaveRequests();
@@ -1777,6 +1778,61 @@
       feedback.textContent = "تم إرسال طلب الإجازة للإدارة، وفي انتظار الموافقة.";
       feedback.className = "status-msg ok";
       renderEmployeeLeaveRequests();
+    });
+
+
+    let editingAttendanceId = null;
+    function openEditAttendanceFromRow(button) {
+      const action = button.parentElement.querySelector("button");
+      const match = action && action.getAttribute("onclick").match(/openInspectModal\('([^']+)'\)/);
+      if (match) openEditAttendance(match[1]);
+    }
+    function openEditAttendance(id) {
+      const log = state.logs.find(x => x.id === id);
+      if (!log) return;
+      editingAttendanceId = id;
+      const d = new Date(log.timestamp);
+      const p = n => String(n).padStart(2, "0");
+      document.getElementById("editAttendanceType").value = log.type === "out" ? "out" : "in";
+      document.getElementById("editAttendanceTime").value = d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"T"+p(d.getHours())+":"+p(d.getMinutes());
+      document.getElementById("editAttendanceReason").value = "";
+      document.getElementById("editAttendanceModal").classList.add("open");
+    }
+    function closeEditAttendance() {
+      document.getElementById("editAttendanceModal").classList.remove("open");
+      editingAttendanceId = null;
+    }
+    document.getElementById("btnCloseEditAttendance").addEventListener("click", closeEditAttendance);
+    document.getElementById("btnSaveAttendanceEdit").addEventListener("click", function() {
+      const log = state.logs.find(x => x.id === editingAttendanceId);
+      if (!log) return closeEditAttendance();
+      const raw = document.getElementById("editAttendanceTime").value;
+      const reason = document.getElementById("editAttendanceReason").value.trim();
+      if (!raw || !reason) return alert("حدد التاريخ والوقت واكتب سبب التعديل.");
+      const next = new Date(raw);
+      if (Number.isNaN(next.getTime())) return alert("التاريخ والوقت غير صحيحين.");
+      const old = { type: log.type, timestamp: log.timestamp };
+      const type = document.getElementById("editAttendanceType").value;
+      const emp = state.employees.find(x => x.id === log.empId);
+      const timing = attendanceTiming(type, next, emp);
+      log.type = type;
+      log.timestamp = next.toISOString();
+      log.lateMinutes = timing.lateMinutes;
+      log.earlyMinutes = timing.earlyMinutes;
+      log.shiftStatus = timing.shiftStatus;
+      log.lateDeduction = type === "in" ? lateDeductionFor(emp, timing.lateMinutes) : 0;
+      log.adminEditReason = reason;
+      log.adminEditHistory = Array.isArray(log.adminEditHistory) ? log.adminEditHistory : [];
+      log.adminEditHistory.push({ at: new Date().toISOString(), old: old, new: { type: type, timestamp: log.timestamp }, reason: reason });
+      log.adminNote = (log.adminNote ? log.adminNote + " | " : "") + "تعديل إداري: " + reason;
+      saveState();
+      closeEditAttendance();
+      renderAdminPanel();
+      if (currentEmployee && currentEmployee.id === log.empId) {
+        renderEmployeeAttendance();
+        renderAttendanceCalendar();
+      }
+      alert("تم حفظ تعديل السجل.");
     });
 
     // فحص ومقارنة الوجهين
