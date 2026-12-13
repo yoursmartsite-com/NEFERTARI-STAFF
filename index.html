@@ -793,7 +793,7 @@
         threshold: 65,
         blockOutside: false,
         adminPin: "1234",
-        firebaseUrl: ""
+        firebaseUrl: "https://field-guard-4cbb8-default-rtdb.europe-west1.firebasedatabase.app"
       }
     };
 
@@ -825,22 +825,56 @@
       syncFirebaseIfConfigured();
     }
 
+    let firebaseSyncBusy = false;
     async function syncFirebaseIfConfigured() {
       const baseUrl = (state.settings.firebaseUrl || "").trim().replace(/\/+$/, "");
       const pill = document.getElementById("syncPill");
-      if (!baseUrl) {
-        pill.textContent = "تخزين محلي";
+      if (!baseUrl || firebaseSyncBusy) {
+        if (!baseUrl) pill.textContent = "تخزين محلي";
         return;
       }
+      firebaseSyncBusy = true;
       try {
-        await fetch(`${baseUrl}/attendance_system.json`, {
+        const response = await fetch(`${baseUrl}/attendance_system.json`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ updatedAt: Date.now(), logs: state.logs, employees: state.employees })
         });
-        pill.textContent = "مرتبط بـ Firebase";
-      } catch {
-        pill.textContent = "Firebase (غير متصل)";
+        if (!response.ok) throw new Error(`Firebase HTTP ${response.status}`);
+        pill.textContent = "تمت المزامنة";
+      } catch (error) {
+        pill.textContent = "فشل ربط السحابة";
+        console.warn("Firebase write failed:", error);
+      } finally {
+        firebaseSyncBusy = false;
+      }
+    }
+
+    async function loadFirebaseState() {
+      const baseUrl = (state.settings.firebaseUrl || "").trim().replace(/\/+$/, "");
+      const pill = document.getElementById("syncPill");
+      if (!baseUrl) return;
+      try {
+        pill.textContent = "جاري تحميل الموظفين...";
+        const response = await fetch(`${baseUrl}/attendance_system.json`, { cache: "no-store" });
+        if (!response.ok) throw new Error(`Firebase HTTP ${response.status}`);
+        const remote = await response.json();
+        if (remote && Array.isArray(remote.employees)) {
+          state.employees = remote.employees;
+          if (Array.isArray(remote.logs)) state.logs = remote.logs;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          renderEmployeesTable();
+          renderAdminPanel();
+          refreshPinScreenState();
+          pill.textContent = "تم تحميل بيانات الموظفين";
+        } else {
+          pill.textContent = "السحابة جاهزة — لا توجد بيانات";
+          await syncFirebaseIfConfigured();
+        }
+      } catch (error) {
+        pill.textContent = "تعذر تحميل الموظفين";
+        console.warn("Firebase read failed:", error);
+        showFeedback("pinFeedback", "تعذر تحميل أكواد الموظفين من السحابة. راجع صلاحيات Firebase والاتصال بالإنترنت.", "err");
       }
     }
 
@@ -1510,7 +1544,7 @@
     setInterval(updateClock, 1000);
     refreshPinScreenState();
     checkGps();
-    syncFirebaseIfConfigured();
+    loadFirebaseState();
   </script>
 
   <script>
