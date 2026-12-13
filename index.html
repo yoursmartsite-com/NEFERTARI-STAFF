@@ -923,6 +923,9 @@
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       syncFirebaseIfConfigured();
+      // تحديث شاشة الرواتب فور أي تغيير محلي في الحضور أو الغياب أو الراتب.
+      if (!document.getElementById("adminPanel").classList.contains("hidden")) renderAdminPayrollSection();
+      if (currentEmployee && !document.getElementById("employeeSalarySection").classList.contains("hidden")) renderEmployeePayroll();
     }
 
     function generateUniquePin() {
@@ -969,11 +972,12 @@
         if (!response.ok) throw new Error("HTTP " + response.status);
         const remote = await response.json();
         if (remote && Array.isArray(remote.employees) && remote.employees.length) {
-          const byId = new Map(remote.employees.map((emp) => [String(emp.id), emp]));
-          state.employees.forEach((emp) => byId.set(String(emp.id), emp));
+          // تحديث السجلات المشتركة من السحابة حتى تظهر تغييرات الجهاز الآخر.
+          const byId = new Map(state.employees.map((emp) => [String(emp.id), emp]));
+          remote.employees.forEach((emp) => byId.set(String(emp.id), emp));
           state.employees = [...byId.values()];
-          const logById = new Map((Array.isArray(remote.logs) ? remote.logs : []).map((log) => [String(log.id), log && log.approval === "pending" ? { ...log, approval: "approved", adminNote: log.adminNote || "اعتماد تلقائي بعد التحقق من الموقع" } : log]));
-          state.logs.forEach((log) => logById.set(String(log.id), log));
+          const logById = new Map(state.logs.map((log) => [String(log.id), log]));
+          (Array.isArray(remote.logs) ? remote.logs : []).forEach((log) => logById.set(String(log.id), log && log.approval === "pending" ? { ...log, approval: "approved", adminNote: log.adminNote || "اعتماد تلقائي بعد التحقق من الموقع" } : log));
           state.logs = [...logById.values()];
         }
         stripRemovedPayrollFields();
@@ -987,6 +991,11 @@
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           renderEmployeesCards();
           renderAdminPanel();
+          renderAdminPayrollSection();
+          if (currentEmployee) {
+            currentEmployee = state.employees.find((e) => String(e.id) === String(currentEmployee.id)) || currentEmployee;
+            renderEmployeePayroll();
+          }
           refreshPinScreenState();
         }
         firebaseLoadOk = true;
