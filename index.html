@@ -972,48 +972,53 @@
       }
     }
 
+    let firebaseLoadBusy = false;
+    let lastFirebaseSnapshot = "";
     async function loadFirebaseState() {
+      if (firebaseLoadBusy) return false;
+      firebaseLoadBusy = true;
       firebaseLoadOk = false;
       const baseUrl = (state.settings.firebaseUrl || "").trim().replace(/\/+$/, "");
       const pill = document.getElementById("syncPill");
-      if (!baseUrl) return false;
+      if (!baseUrl) { firebaseLoadBusy = false; return false; }
       try {
-        pill.textContent = "جاري تحميل أكواد الموظفين...";
-        const response = await fetch(`${baseUrl}/attendance_system.json`, { cache: "no-store" });
+        const response = await fetch(baseUrl + "/attendance_system.json", { cache: "no-store" });
         if (!response.ok) throw new Error("HTTP " + response.status);
         const remote = await response.json();
-        if (remote && Array.isArray(remote.employees) && remote.employees.length) {
-          // تحديث السجلات المشتركة من السحابة حتى تظهر تغييرات الجهاز الآخر.
-          const byId = new Map(state.employees.map((emp) => [String(emp.id), emp]));
-          remote.employees.forEach((emp) => byId.set(String(emp.id), emp));
-          state.employees = [...byId.values()];
-          const logById = new Map(state.logs.map((log) => [String(log.id), log]));
-          (Array.isArray(remote.logs) ? remote.logs : []).forEach((log) => logById.set(String(log.id), log && log.approval === "pending" ? { ...log, approval: "approved", adminNote: log.adminNote || "اعتماد تلقائي بعد التحقق من الموقع" } : log));
-          state.logs = [...logById.values()];
-        }
-        stripRemovedPayrollFields();
-        migratePayrollAutoOnce();
-        if (remote && Array.isArray(remote.leaves)) {
-          const leaveById = new Map((state.leaves || []).map((x) => [String(x.id), x]));
-          remote.leaves.forEach((x) => leaveById.set(String(x.id), x));
-          state.leaves = [...leaveById.values()];
-        }
-        if (remote && remote.attendanceDays) state.attendanceDays = { ...(remote.attendanceDays || {}), ...(state.attendanceDays || {}) };
-        if (remote) {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          renderEmployeesCards();
-          renderAdminPanel();
-          renderAdminPayrollSection();
-          if (currentEmployee) {
-            currentEmployee = state.employees.find((e) => String(e.id) === String(currentEmployee.id)) || currentEmployee;
-            renderEmployeePayroll();
+        const snapshot = remote ? JSON.stringify(remote) : "null";
+        if (snapshot !== lastFirebaseSnapshot) {
+          lastFirebaseSnapshot = snapshot;
+          if (remote && Array.isArray(remote.employees) && remote.employees.length) {
+            const byId = new Map(state.employees.map((emp) => [String(emp.id), emp]));
+            remote.employees.forEach((emp) => byId.set(String(emp.id), emp));
+            state.employees = [...byId.values()];
+            const logById = new Map(state.logs.map((log) => [String(log.id), log]));
+            (Array.isArray(remote.logs) ? remote.logs : []).forEach((log) => logById.set(String(log.id), log && log.approval === "pending" ? { ...log, approval: "approved", adminNote: log.adminNote || "اعتماد تلقائي بعد التحقق من الموقع" } : log));
+            state.logs = [...logById.values()];
           }
-          refreshPinScreenState();
+          stripRemovedPayrollFields();
+          migratePayrollAutoOnce();
+          if (remote && Array.isArray(remote.leaves)) {
+            const leaveById = new Map((state.leaves || []).map((x) => [String(x.id), x]));
+            remote.leaves.forEach((x) => leaveById.set(String(x.id), x));
+            state.leaves = [...leaveById.values()];
+          }
+          if (remote && remote.attendanceDays) state.attendanceDays = { ...(remote.attendanceDays || {}), ...(state.attendanceDays || {}) };
+          if (remote) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            if (!document.getElementById("adminPanel").classList.contains("hidden")) {
+              renderAdminPanel();
+              if (document.querySelector('[data-tab="tabPayrollAdmin"].active')) renderAdminPayrollSection();
+            }
+            if (currentEmployee) {
+              currentEmployee = state.employees.find((e) => String(e.id) === String(currentEmployee.id)) || currentEmployee;
+              if (!document.getElementById("employeeSalarySection").classList.contains("hidden")) renderEmployeePayroll();
+              if (!document.getElementById("employeeAttendanceSection").classList.contains("hidden")) renderEmployeeHistory();
+            }
+            refreshPinScreenState();
+          }
         }
         firebaseLoadOk = true;
-        stripRemovedPayrollFields();
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        syncFirebaseIfConfigured();
         pill.textContent = "متصل بالسحابة";
         return true;
       } catch (err) {
@@ -1021,6 +1026,8 @@
         pill.textContent = "تعذر الاتصال بالسحابة";
         pill.title = "سبب فشل الاتصال: " + (err?.message || "خطأ اتصال") + " — لا تفتح قواعد قاعدة البيانات للعامة.";
         return false;
+      } finally {
+        firebaseLoadBusy = false;
       }
     }
 
@@ -2262,8 +2269,8 @@
     // تحديث طلبات الإجازة وحالاتها تلقائياً بين جهاز الموظف والإدارة
     // مزامنة سريعة للحضور والرواتب بين جهاز الموظف ولوحة الإدارة.
     setInterval(() => {
-      if (!firebaseSyncBusy && document.visibilityState !== "hidden") loadFirebaseState();
-    }, 2000);
+      if (!firebaseSyncBusy && !firebaseLoadBusy && document.visibilityState !== "hidden") loadFirebaseState();
+    }, 10000);
   </script>
 </body>
 </html>
