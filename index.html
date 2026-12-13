@@ -966,39 +966,6 @@
       }
     }
 
-    function computeImageSimilarity(img1Src, img2Src) {
-      return new Promise((resolve) => {
-        const i1 = new Image();
-        const i2 = new Image();
-        let loaded = 0;
-        const onLoad = () => {
-          loaded++;
-          if (loaded < 2) return;
-          const c1 = document.createElement("canvas");
-          const c2 = document.createElement("canvas");
-          c1.width = c2.width = 32;
-          c1.height = c2.height = 32;
-          const ctx1 = c1.getContext("2d");
-          const ctx2 = c2.getContext("2d");
-          ctx1.drawImage(i1, 0, 0, 32, 32);
-          ctx2.drawImage(i2, 0, 0, 32, 32);
-          const d1 = ctx1.getImageData(0, 0, 32, 32).data;
-          const d2 = ctx2.getImageData(0, 0, 32, 32).data;
-          let diffSum = 0;
-          for (let i = 0; i < d1.length; i += 4) {
-            const g1 = 0.299 * d1[i] + 0.587 * d1[i + 1] + 0.114 * d1[i + 2];
-            const g2 = 0.299 * d2[i] + 0.587 * d2[i + 1] + 0.114 * d2[i + 2];
-            diffSum += Math.abs(g1 - g2);
-          }
-          const avgDiff = diffSum / (32 * 32);
-          resolve(Math.max(0, Math.min(99, Math.round(100 - (avgDiff / 255) * 140))));
-        };
-        i1.onload = i2.onload = onLoad;
-        i1.src = img1Src;
-        i2.src = img2Src;
-      });
-    }
-
     function showFeedback(id, msg, type = "") {
       const box = document.getElementById(id);
       box.textContent = msg;
