@@ -456,7 +456,9 @@
                     <span>المستحقات</span>
                     <b id="payrollGrossDetail" style="direction:ltr;">0.00</b>
                   </div>
-                  <div class="pay-row"><span>الراتب الأساسي</span><b id="payrollBase">0.00</b></div>\n                  <div class="pay-row"><span>أيام الجمعة/العطلات الإضافية</span><b id="payrollExtraDays">0</b></div>\n                  <div class="pay-row"><span>قيمة الإضافي (يوم مقابل يوم)</span><b id="payrollExtraPay">0.00</b></div>
+                  <div class="pay-row"><span>الراتب الأساسي</span><b id="payrollBase">0.00</b></div>
+                  <div class="pay-row"><span>أيام الجمعة/العطلات الإضافية</span><b id="payrollExtraDays">0</b></div>
+                  <div class="pay-row"><span>قيمة الإضافي (يوم مقابل يوم)</span><b id="payrollExtraPay">0.00</b></div>
                 </div>
 
                 <!-- الخصومات -->
@@ -465,7 +467,7 @@
                     <span>الخصومات</span>
                     <b class="txt-red" id="payrollDeductionDetail" style="direction:ltr;">0.00</b>
                   </div>
-                  <div class="pay-row"><span>قيمة الغياب</span><b class="txt-red" id="payrollAbsenceMoney">0.00</b></div>
+                  <div class="pay-row"><span>قيمة الغياب (خصم 3 أيام عن كل يوم)</span><b class="txt-red" id="payrollAbsenceMoney">0.00</b></div>
                   <div class="pay-row"><span>قيمة المرضي</span><b class="txt-red" id="payrollSickMoney">0.00</b></div>
                   <div class="pay-row"><span>خصومات أخرى</span><b class="txt-red" id="payrollOtherDeductions">0.00</b></div>
                 </div>
@@ -1626,7 +1628,7 @@
           lateDeduction += (base / (workDays * shiftMinutes)) * minutesLate;
         }
       }
-      absenceMoney = dayRate * absent;
+      absenceMoney = dayRate * absent * 3;
       // المرضي: خصم ربع أجر اليوم حسب السياسة الحالية.
       sickMoney = dayRate * 0.25 * sick;
       const extraPay = dayRate * extraDays;
