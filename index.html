@@ -1246,25 +1246,25 @@
 
     function renderAttendanceCalendar() {
       if (!currentEmployee) return;
-      const now = new Date();
-      const y = now.getFullYear(), m = now.getMonth() + 1;
+      const now = new Date(), y = now.getFullYear(), m = now.getMonth() + 1;
       const end = new Date(y, m, 0).getDate();
-      const dates = new Set(
-        state.logs
-          .filter((l) => l.empId === currentEmployee.id && l.type === "in")
-          .map((l) => {
-            const d = new Date(l.timestamp);
-            return d.getFullYear() === y && d.getMonth() + 1 === m ? d.getDate() : 0;
-          })
-      );
+      const dates = new Set(state.logs.filter(l => l.empId === currentEmployee.id && l.type === "in").map(l => {
+        const d = new Date(l.timestamp);
+        return d.getFullYear() === y && d.getMonth() + 1 === m ? d.getDate() : 0;
+      }));
       const cells = [];
       for (let d = 1; d <= end; d++) {
-        const fri = new Date(y, m - 1, d).getDay() === 5;
+        const date = y + "-" + String(m).padStart(2,"0") + "-" + String(d).padStart(2,"0");
+        const key = currentEmployee.id + "_" + date;
+        const ov = (state.attendanceDays || {})[key];
+        const friday = new Date(y, m - 1, d).getDay() === 5;
         let st = "future";
-        if (fri) st = "off";
+        if (ov && ov.status) st = ov.status;
+        else if (friday) st = "off";
         else if (d < now.getDate()) st = dates.has(d) ? "present" : "absent";
         else if (d === now.getDate() && dates.has(d)) st = "present";
-        cells.push(`<div class="payroll-day ${st}"><b>${d}</b>${{ present: "حضور", absent: "غياب", off: "إجازة", future: "—" }[st]}</div>`);
+        const labels = {present:"حضور", absent:"غياب", sick:"مرضي", off:"راحة", future:"—"};
+        cells.push('<div class="payroll-day ' + st + '"><b>' + d + '</b>' + (labels[st] || "—") + '</div>');
       }
       document.getElementById("payrollCalendar").innerHTML = cells.join("");
     }
@@ -1378,7 +1378,7 @@
           }
         }
         sick = manualSick + Number(p.sickDays || 0);
-        absent = Math.max(0, absent - manualSick - Number(p.sickDays || 0));
+        absent = Math.max(0, absent - Number(p.sickDays || 0));
         absenceMoney = (base / wd) * absent;
         sickMoney = (base / wd) * 0.25 * sick;
       } else {
@@ -1489,13 +1489,34 @@
     document.getElementById("filterApproval").addEventListener("change", renderAdminPanel);
 
     function renderAdminAttendanceCalendar(){
-      const es=document.getElementById('adminCalendarEmployee'), ms=document.getElementById('adminCalendarMonth'), box=document.getElementById('adminAttendanceCalendar'); if(!es||!ms||!box)return;
-      const prev=es.value; es.innerHTML=state.employees.map(e=>'<option value="'+e.id+'">'+escapeHtml(e.name)+' — '+escapeHtml(e.pin)+'</option>').join(''); if(state.employees.some(e=>String(e.id)===prev))es.value=prev;
-      if(!ms.value)ms.value=new Date().toISOString().slice(0,7); const a=ms.value.split('-').map(Number),y=a[0],m=a[1],eid=es.value;if(!eid||!y||!m){box.innerHTML='';return;}
-      const days=new Date(y,m,0).getDate(),first=new Date(y,m-1,1).getDay(),actual=new Set(state.logs.filter(l=>String(l.empId)===String(eid)&&l.type==='in').map(l=>{const d=new Date(l.timestamp);return d.getFullYear()===y&&d.getMonth()+1===m?d.getDate():0;}));
-      const names={auto:'فعلي',present:'حضور',absent:'غياب',sick:'مرضي',off:'راحة'},colors={auto:'#2563eb',present:'#047857',absent:'#b91c1c',sick:'#a16207',off:'#64748b'};let html=['أحد','إثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'].map(x=>'<div style="text-align:center">'+x+'</div>').join('');for(let i=0;i<first;i++)html+='<div></div>';let counts={present:0,absent:0,sick:0,off:0};
-      for(let d=1;d<=days;d++){const date=y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0'),key=eid+'_'+date,ov=(state.attendanceDays||{})[key],status=ov?ov.status:(actual.has(d)?'present':(new Date(y,m-1,d).getDay()===5?'off':'auto'));if(counts[status]!==undefined)counts[status]++;const label=status==='auto'?(actual.has(d)?'حضور':'—'):names[status];html+='<button type="button" data-admin-day="'+date+'" style="background:'+colors[status]+';color:white;border:0;border-radius:8px;min-height:52px;padding:3px;font-size:.7rem"><b style="display:block">'+d+'</b>'+label+'</button>';}
-      box.innerHTML=html;box.querySelectorAll('[data-admin-day]').forEach(b=>b.addEventListener('click',()=>adminCycleAttendanceDay(eid,b.dataset.adminDay)));document.getElementById('adminCalendarSummary').textContent='حضور '+counts.present+' | غياب '+counts.absent+' | مرضي '+counts.sick+' | راحة '+counts.off;
+      const es=document.getElementById("adminCalendarEmployee"), ms=document.getElementById("adminCalendarMonth"), box=document.getElementById("adminAttendanceCalendar");
+      if(!es||!ms||!box)return;
+      const prev=es.value;
+      es.innerHTML=state.employees.map(e=>'<option value="'+e.id+'">'+escapeHtml(e.name)+' — '+escapeHtml(e.pin)+'</option>').join("");
+      if(state.employees.some(e=>String(e.id)===prev))es.value=prev;
+      if(!ms.value)ms.value=new Date().toISOString().slice(0,7);
+      const a=ms.value.split("-").map(Number),y=a[0],m=a[1],eid=es.value;
+      if(!eid||!y||!m){box.innerHTML="";return;}
+      const days=new Date(y,m,0).getDate(),first=new Date(y,m-1,1).getDay();
+      const now=new Date(), lastCheck=y===now.getFullYear()&&m===now.getMonth()+1?now.getDate():days;
+      const actual=new Set(state.logs.filter(l=>String(l.empId)===String(eid)&&l.type==="in").map(l=>{const d=new Date(l.timestamp);return d.getFullYear()===y&&d.getMonth()+1===m?d.getDate():0;}));
+      const names={auto:"تلقائي",present:"حضور",absent:"غياب",sick:"مرضي",off:"راحة"};
+      const colors={auto:"#2563eb",present:"#047857",absent:"#b91c1c",sick:"#a16207",off:"#64748b"};
+      let html=["أحد","إثنين","ثلاثاء","أربعاء","خميس","جمعة","سبت"].map(x=>'<div style="text-align:center">'+x+'</div>').join("");
+      for(let i=0;i<first;i++)html+="<div></div>";
+      const counts={present:0,absent:0,sick:0,off:0};
+      for(let d=1;d<=days;d++){
+        const date=y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0"),key=eid+"_"+date,ov=(state.attendanceDays||{})[key];
+        const friday=new Date(y,m-1,d).getDay()===5;
+        let status=ov&&ov.status?ov.status:(friday?"off":(actual.has(d)?"present":(d<lastCheck?"absent":"auto")));
+        if(status==="auto"&&d<=lastCheck&&!friday)status=actual.has(d)?"present":"absent";
+        if(counts[status]!==undefined)counts[status]++;
+        const label=status==="auto"?"تلقائي":names[status];
+        html+='<button type="button" data-admin-day="'+date+'" title="اضغط لتغيير الحالة" style="background:'+colors[status]+';color:white;border:0;border-radius:8px;min-height:52px;padding:3px;font-size:.7rem"><b style="display:block">'+d+'</b>'+label+'</button>';
+      }
+      box.innerHTML=html;
+      box.querySelectorAll("[data-admin-day]").forEach(b=>b.addEventListener("click",()=>adminCycleAttendanceDay(eid,b.dataset.adminDay)));
+      document.getElementById("adminCalendarSummary").textContent="حضور "+counts.present+" | غياب "+counts.absent+" | مرضي "+counts.sick+" | راحة "+counts.off;
     }
     function adminCycleAttendanceDay(eid,date){const key=eid+'_'+date,old=(state.attendanceDays||{})[key],seq=['auto','present','absent','sick','off'],next=seq[(seq.indexOf(old?old.status:'auto')+1)%seq.length];state.attendanceDays=state.attendanceDays||{};if(next==='auto')delete state.attendanceDays[key];else{const e=state.employees.find(x=>String(x.id)===String(eid));state.attendanceDays[key]={empId:eid,empName:e?e.name:'',date:date,status:next,updatedAt:Date.now(),updatedBy:'admin'};}saveState();renderAdminAttendanceCalendar();renderAdminPayrollSection();if(currentEmployee)renderEmployeePayroll();}
     document.getElementById('adminCalendarEmployee').addEventListener('change',renderAdminAttendanceCalendar);document.getElementById('adminCalendarMonth').addEventListener('change',renderAdminAttendanceCalendar);
@@ -1609,31 +1630,43 @@
     function renderAdminPayrollSection() {
       const sel = document.getElementById("admPayEmpSelect");
       const prevVal = sel.value;
-      sel.innerHTML = state.employees.map((e) => `<option value="${e.id}">${e.name} (كود: ${e.pin})</option>`).join("");
-      if (prevVal && state.employees.some((e) => e.id === prevVal)) sel.value = prevVal;
+      sel.innerHTML = state.employees.map(e => '<option value="' + e.id + '">' + escapeHtml(e.name) + ' (كود: ' + escapeHtml(e.pin) + ')</option>').join("");
+      if (prevVal && state.employees.some(e => e.id === prevVal)) sel.value = prevVal;
       if (sel.value) loadPayrollFormForEmployee(sel.value);
-
+      const monthValue = document.getElementById("adminCalendarMonth").value || new Date().toISOString().slice(0,7);
+      const parts = monthValue.split("-").map(Number), y = parts[0], m = parts[1];
+      const now = new Date(), lastDay = new Date(y, m, 0).getDate();
+      const lastCheck = y === now.getFullYear() && m === now.getMonth()+1 ? now.getDate()-1 : lastDay;
       const tbody = document.getElementById("adminPayrollSummaryBody");
-      tbody.innerHTML = state.employees
-        .map((e) => {
-          const p = e.payroll || {};
-          const gross = Number(p.base || 0) + Number(p.extra || 0) + Number(p.bonus || 0);
-          const lateDed = state.logs.filter((l) => l.empId === e.id && l.type === "in" && new Date(l.timestamp).getFullYear() === new Date().getFullYear() && new Date(l.timestamp).getMonth() === new Date().getMonth()).reduce((sum, l) => sum + (Number(l.lateDeduction) || 0), 0);
-          const ded = Number(p.absenceMoney || 0) + Number(p.sickMoney || 0) + Number(p.other || 0) + lateDed;
-          const net = gross - ded;
-          return `<tr>
-            <td>${e.name}</td>
-            <td><strong>${e.pin}</strong></td>
-            <td>${e.role || "-"}</td>
-            <td>${Number(p.base || 0).toFixed(2)}</td>
-            <td>${gross.toFixed(2)}</td>
-            <td style="color:#fca5a5;">${ded.toFixed(2)} <small>(منها تأخير ${lateDed.toFixed(2)})</small></td>
-            <td style="color:#6ee7b7;font-weight:700;">${net.toFixed(2)}</td>
-            <td>تيشرت: ${e.shirtSize || "-"} | حذاء: ${e.shoeSize || "-"} | ${e.phone || "-"}</td>
-            <td><button type="button" onclick="loadPayrollFormForEmployee('${e.id}')">تعديل</button></td>
-          </tr>`;
-        })
-        .join("");
+      tbody.innerHTML = state.employees.map(e => {
+        const p = e.payroll || {}, base = Number(p.base || 0);
+        const gross = base + Number(p.extra || 0) + Number(p.bonus || 0);
+        let absenceMoney = Number(p.absenceMoney || 0), sickMoney = Number(p.sickMoney || 0);
+        if (p.mode === "auto") {
+          const wd = Math.max(1, Number(p.workDays || 26));
+          const actual = new Set(state.logs.filter(l => l.empId === e.id && l.type === "in").map(l => {
+            const d = new Date(l.timestamp);
+            return d.getFullYear() === y && d.getMonth()+1 === m ? d.getDate() : 0;
+          }));
+          let absent = 0, sick = Number(p.sickDays || 0);
+          for (let d=1; d<=lastCheck; d++) {
+            const date = y + "-" + String(m).padStart(2,"0") + "-" + String(d).padStart(2,"0");
+            const ov = (state.attendanceDays || {})[e.id + "_" + date];
+            if (ov && ov.status === "off") continue;
+            if (ov && ov.status === "present") continue;
+            if (ov && ov.status === "sick") { sick++; continue; }
+            if (ov && ov.status === "absent") { absent++; continue; }
+            if (new Date(y,m-1,d).getDay() === 5) continue;
+            if (!actual.has(d)) absent++;
+          }
+          absenceMoney = (base / wd) * absent;
+          sickMoney = (base / wd) * 0.25 * sick;
+        }
+        const lateDed = state.logs.filter(l => l.empId === e.id && l.type === "in" && new Date(l.timestamp).getFullYear() === y && new Date(l.timestamp).getMonth()+1 === m).reduce((sum,l) => sum + (Number(l.lateDeduction)||0),0);
+        const ded = absenceMoney + sickMoney + Number(p.other || 0) + lateDed;
+        const net = gross - ded;
+        return '<tr><td>' + escapeHtml(e.name) + '</td><td><strong>' + escapeHtml(e.pin) + '</strong></td><td>' + escapeHtml(e.role || "-") + '</td><td>' + base.toFixed(2) + '</td><td>' + gross.toFixed(2) + '</td><td style="color:#fca5a5;">' + ded.toFixed(2) + ' <small>(غياب ومرضي وتأخير ' + lateDed.toFixed(2) + ')</small></td><td style="color:#6ee7b7;font-weight:700;">' + net.toFixed(2) + '</td><td>تيشرت: ' + escapeHtml(e.shirtSize || "-") + ' | حذاء: ' + escapeHtml(e.shoeSize || "-") + ' | ' + escapeHtml(e.phone || "-") + '</td><td><button type="button" onclick="loadPayrollFormForEmployee(\'' + e.id + '\')">تعديل</button></td></tr>';
+      }).join("");
     }
 
     window.loadPayrollFormForEmployee = (empId) => {
