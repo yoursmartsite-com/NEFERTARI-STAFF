@@ -860,13 +860,18 @@
         if (!response.ok) throw new Error(`Firebase HTTP ${response.status}`);
         const remote = await response.json();
         if (remote && Array.isArray(remote.employees)) {
-          state.employees = remote.employees;
-          if (Array.isArray(remote.logs)) state.logs = remote.logs;
+          const byId = new Map(remote.employees.map(emp => [String(emp.id), emp]));
+          state.employees.forEach(emp => byId.set(String(emp.id), emp));
+          state.employees = [...byId.values()];
+          const logById = new Map((Array.isArray(remote.logs) ? remote.logs : []).map(log => [String(log.id), log]));
+          state.logs.forEach(log => logById.set(String(log.id), log));
+          state.logs = [...logById.values()];
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           renderEmployeesTable();
           renderAdminPanel();
           refreshPinScreenState();
-          pill.textContent = "تم تحميل بيانات الموظفين";
+          await syncFirebaseIfConfigured();
+          pill.textContent = "تم تحميل ومزامنة بيانات الموظفين";
         } else {
           pill.textContent = "السحابة جاهزة — لا توجد بيانات";
           await syncFirebaseIfConfigured();
