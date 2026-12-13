@@ -271,6 +271,7 @@
             <input id="faceConsent" type="checkbox" style="width:20px;height:20px;flex:0 0 auto;margin-top:3px;" />
             <span>أوافق على استخدام بصمة رقمية لوجهي للتحقق من هويتي وتسجيل الحضور والانصراف، وأفهم أنه يمكنني طلب إلغاء التسجيل من الإدارة.</span>
           </label>
+          <button type="button" id="btnDeleteFace" class="hidden" style="display:block;margin:8px auto;background:#7f1d1d;border-color:#991b1b;">إلغاء بصمة وجهي وحذفها</button>
           <div id="faceEngineStatus" class="status-msg warn">جارٍ تجهيز نظام التعرف على الوجه...</div>
           <div style="text-align:center;color:var(--muted);font-size:.82rem;margin-top:8px;">بعد تسجيل الوجه، يكفي النظر للكاميرا والرمش مرة واحدة. التسجيل يتم تلقائيًا عند وجودك داخل نطاق المقر وفي وقت الحضور أو الانصراف.</div>
           <div id="workFeedback" class="status-msg hidden"></div>
@@ -1092,6 +1093,7 @@
       document.getElementById("videoEl").classList.remove("hidden");
       document.getElementById("btnSnapFace").classList.toggle("hidden", faceValid);
       document.getElementById("faceConsentWrap").classList.toggle("hidden", faceValid);
+      document.getElementById("btnDeleteFace").classList.toggle("hidden", !faceValid);
       document.getElementById("faceConsent").checked = false;
       document.getElementById("workFeedback").classList.add("hidden");
       showEmployeeSection("checkin");
@@ -1242,7 +1244,24 @@
       }
     }
 
-    document.getElementById("btnStartCam").addEventListener("click", startCamera);
+    document.getElementById("btnDeleteFace").addEventListener("click", () => {
+      if (!currentEmployee || !confirm("هل تريد حذف بصمة وجهك وإيقاف التسجيل التلقائي؟")) return;
+      const emp = state.employees.find(x => String(x.id) === String(currentEmployee.id));
+      if (emp) {
+        delete emp.faceDescriptor;
+        delete emp.faceConsentAt;
+        delete emp.faceConsentVersion;
+        emp.faceRef = null;
+        currentEmployee = emp;
+        saveState();
+        document.getElementById("btnDeleteFace").classList.add("hidden");
+        document.getElementById("btnSnapFace").classList.remove("hidden");
+        document.getElementById("faceConsentWrap").classList.remove("hidden");
+        document.getElementById("empMetaTitle").textContent = "تم حذف بصمة الوجه — التسجيل التلقائي متوقف";
+        showFeedback("workFeedback", "تم حذف بصمة الوجه من سجل الموظف. لن يتم تسجيل الحضور بالوجه حتى توافق وتسجلها من جديد.", "ok");
+      }
+    });
+        document.getElementById("btnStartCam").addEventListener("click", startCamera);
     document.getElementById("btnSnapFace").addEventListener("click", async () => {
       if (!currentEmployee) return;
       if (!document.getElementById("faceConsent").checked) {
@@ -1299,7 +1318,7 @@
           return false;
         }
         const now = new Date();
-        const today = now.toISOString().slice(0,10);
+        const today = now.getFullYear() + "-" + String(now.getMonth()+1).padStart(2,"0") + "-" + String(now.getDate()).padStart(2,"0");
         const todayLogs = state.logs.filter(l => String(l.empId) === String(currentEmployee.id) && String(l.timestamp || "").slice(0,10) === today);
         const hasIn = todayLogs.some(l => l.type === "in");
         const hasOut = todayLogs.some(l => l.type === "out");
@@ -1365,68 +1384,6 @@
       const shiftHours = Math.max(1, (timeToMinutes(emp?.shiftEnd || state.settings.shiftEnd || "16:00") - timeToMinutes(emp?.shiftStart || state.settings.shiftStart || "08:00")) / 60);
       return Math.round((base / (workDays * shiftHours * 60)) * Math.max(0, Number(lateMinutes || 0)) * 100) / 100;
     }
-
-    async function recordAttendance(type) {
-      if (!currentEmployee) return;
-      if (!currentCaptureDataUrl) {
-        const video = document.getElementById("videoEl");
-        if (!video.srcObject || !video.videoWidth) {
-          showFeedback("workFeedback", "شغّل الكاميرا أولاً لالتقاط صورة إثبات الحضور.", "warn");
-          return;
-        }
-        const canvas = document.getElementById("workCanvas");
-        canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
-        currentCaptureDataUrl = canvas.toDataURL("image/jpeg", 0.78);
-      }
-      if (state.settings.lat == null || state.settings.lng == null) {
-        showFeedback("workFeedback", "لا يمكن التسجيل: الإدارة لم تضبط إحداثيات مقر العمل بعد.", "err");
-        return;
-      }
-      let pos;
-      try {
-        showFeedback("workFeedback", "جارٍ التحقق من موقعك الحالي...", "warn");
-        pos = await getFreshPosition();
-      } catch {
-        showFeedback("workFeedback", "تعذر تحديد موقعك الآن. فعّل GPS وأعد المحاولة.", "err");
-        return;
-      }
-      currentCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: Math.round(pos.coords.accuracy || 0) };
-      const dist = distanceFromWork(currentCoords);
-      paintGpsStatus(currentCoords, dist);
-      if (dist == null || dist > Number(state.settings.radius || 250)) {
-        showFeedback("workFeedback", `أنت خارج نطاق المقر (${dist} متر). تم منع التسجيل.`, "err");
-        return;
-      }
-      const attendanceDate = new Date();
-      const timing = attendanceTiming(type, attendanceDate, currentEmployee);
-      const lateDeduction = type === "in" ? lateDeductionFor(currentEmployee, timing.lateMinutes) : 0;
-      state.logs.unshift({
-        id: "log_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-        empId: currentEmployee.id,
-        empName: currentEmployee.name,
-        pin: currentEmployee.pin,
-        type,
-        timestamp: attendanceDate.toISOString(),
-        similarity: currentSimilarity,
-        ...timing,
-        lateDeduction,
-        location: `${currentCoords.lat.toFixed(5)}, ${currentCoords.lng.toFixed(5)} (${dist}م)`,
-        photo: currentCaptureDataUrl,
-        approval: "approved",
-        adminNote: ""
-      });
-      saveState();
-      currentCaptureDataUrl = null;
-      const timingMessage = type === "in"
-        ? (timing.lateMinutes ? ` — تأخير ${timing.lateMinutes} دقيقة، خصم ${lateDeduction.toFixed(2)} جنيه` : " — حضور في الموعد")
-        : (timing.earlyMinutes ? ` — انصراف مبكر ${timing.earlyMinutes} دقيقة` : " — انصراف في الموعد");
-      showFeedback("workFeedback", `تم تسجيل ${type === "in" ? "الحضور" : "الانصراف"} تلقائيًا داخل المقر${timingMessage}.`, "ok");
-      renderEmployeeHistory();
-      startCamera();
-    }
-
-    document.getElementById("btnCheckIn").addEventListener("click", () => recordAttendance("in"));
-    document.getElementById("btnCheckOut").addEventListener("click", () => recordAttendance("out"));
 
     function renderEmployeeHistory() {
       if (!currentEmployee) return;
