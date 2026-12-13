@@ -256,6 +256,9 @@
       background: rgba(245, 158, 11, 0.14);
     }
 
+    .employee-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0;position:sticky;top:8px;z-index:5;background:var(--panel);padding:8px;border-radius:14px}
+    .employee-tabs button{min-width:0;padding:11px 6px;font-size:.88rem}
+    .employee-section{margin-top:12px}
     .tabs {
       display: flex;
       flex-wrap: wrap;
@@ -569,24 +572,22 @@
 
         <div id="workFeedback" class="status-msg hidden"></div>
 
-        <div style="margin-top:18px;">
-          <div class="card-title">سجلاتك الأخيرة وحالة الاعتماد</div>
+        <nav class="tabs employee-tabs" aria-label="أقسام الموظف">
+          <button type="button" class="active" data-emp-section="checkin">تسجيل الحضور</button>
+          <button type="button" data-emp-section="attendance">سجل الحضور</button>
+          <button type="button" data-emp-section="salary">مرتبي</button>
+        </nav>
+        <section id="employeeAttendanceSection" class="employee-section hidden">
+          <div class="card-title">سجل الحضور والانصراف</div>
           <div class="table-wrap">
             <table>
-              <thead>
-                <tr>
-                  <th>النوع</th>
-                  <th>الوقت</th>
-                  <th>التطابق</th>
-                  <th>الموقع</th>
-                  <th>الاعتماد</th>
-                  <th>ملاحظات الإدارة</th>
-                </tr>
-              </thead>
+              <thead><tr><th>النوع</th><th>الوقت</th><th>التطابق</th><th>الموقع</th><th>الاعتماد</th><th>ملاحظات الإدارة</th></tr></thead>
               <tbody id="empHistoryBody"></tbody>
             </table>
           </div>
-        </div>
+          <div class="payroll-card" style="margin-top:14px;"><h3>تقويم الحضور والغياب</h3><div id="payrollCalendar" class="payroll-calendar"></div></div>
+        </section>
+        <section id="employeeSalarySection" class="employee-section hidden">
         <section id="employeePayroll" class="payroll-section">
           <div class="payroll-head"><div><small>ملف الموظف المالي</small><h2>مرتبي وحضوري</h2></div><input id="payrollMonth" type="month" aria-label="اختيار الشهر"></div>
           <div class="payroll-net"><span>صافي المرتب التقديري</span><strong id="payrollNet">0.00</strong><small>جنيه مصري</small></div>
@@ -594,8 +595,9 @@
           <div class="payroll-card"><h3>أيام الشهر</h3><div class="payroll-days"><div><b id="payrollPresent">0</b>حضور</div><div class="absent"><b id="payrollAbsent">0</b>غياب</div><div><b id="payrollSick">0</b>مرضي</div></div><p id="payrollDaysNote" class="payroll-note"></p></div>
           <div class="payroll-card"><h3>المستحقات <b id="payrollGrossDetail">0.00</b></h3><div class="payroll-line">الراتب الأساسي<b id="payrollBase">0.00</b></div><div class="payroll-line">مستحقات إضافية<b id="payrollExtra">0.00</b></div><div class="payroll-line">الحوافز<b id="payrollBonus">0.00</b></div></div>
           <div class="payroll-card"><h3>الخصومات <b id="payrollDeductionDetail" class="red">0.00</b></h3><div class="payroll-line">خصم الغياب<b id="payrollAbsenceMoney" class="red">0.00</b></div><div class="payroll-line">خصم المرضي<b id="payrollSickMoney" class="red">0.00</b></div><div class="payroll-line">خصومات أخرى<b id="payrollOtherDeductions" class="red">0.00</b></div></div>
-          <div class="payroll-card"><h3>تفاصيل الحضور اليومية</h3><div id="payrollCalendar" class="payroll-calendar"></div></div>
+          
           <div class="payroll-card"><h3>بياناتي</h3><div class="payroll-line">اسم الموظف<b id="payrollEmployeeName">—</b></div><div class="payroll-line">كود الموظف<b id="payrollEmployeeCode">—</b></div><p class="payroll-note">الأرقام تقديرية وفق إعدادات الإدارة وسجلات النظام وليست كشف راتب معتمداً.</p></div>
+        </section>
         </section>
       </div>
     </section>
@@ -1005,6 +1007,16 @@
       openEmployeeWorkscreen(emp);
     });
 
+    function showEmployeeSection(section) {
+      const ids = {checkin:"", attendance:"employeeAttendanceSection", salary:"employeeSalarySection"};
+      document.getElementById("employeeAttendanceSection").classList.toggle("hidden", section !== "attendance");
+      document.getElementById("employeeSalarySection").classList.toggle("hidden", section !== "salary");
+      document.querySelectorAll("[data-emp-section]").forEach(btn => btn.classList.toggle("active", btn.dataset.empSection === section));
+      if (section === "attendance") renderEmployeeHistory();
+      if (section === "salary") renderEmployeePayroll();
+    }
+    document.querySelectorAll("[data-emp-section]").forEach(btn => btn.addEventListener("click", () => showEmployeeSection(btn.dataset.empSection)));
+
     function openEmployeeWorkscreen(emp) {
       currentEmployee = emp;
       currentCaptureDataUrl = null;
@@ -1013,6 +1025,7 @@
       if (faceValid) currentSimilarity = Number(emp.faceVerifiedSimilarity || 100);
       document.getElementById("pinCard").classList.add("hidden");
       document.getElementById("employeeWorkCard").classList.remove("hidden");
+      showEmployeeSection("checkin");
       document.getElementById("empNameTitle").textContent = `${emp.name} (كود: ${emp.pin})`;
       document.getElementById("empMetaTitle").textContent = !emp.faceRef
         ? "أول تسجيل دخول — التقط صورة لتسجيل بصمتك المرجعية"
