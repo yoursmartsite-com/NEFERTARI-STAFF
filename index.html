@@ -30,6 +30,7 @@
     .app-update-banner p { font-size:.9rem; }
     .app-update-banner button { background:#d49b22; border-color:#d49b22; color:#17120a; }
 
+    .uniform-panel{background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:14px;margin:12px 0}.uniform-camera{width:100%;max-width:380px;aspect-ratio:4/3;background:#020617;border-radius:14px;overflow:hidden;margin:12px auto}.uniform-camera video{width:100%;height:100%;object-fit:cover}.uniform-item{padding:12px;border:1px solid var(--border);border-radius:12px;margin:8px 0;background:var(--surface)}
     .container { max-width: 1120px; margin: 0 auto; padding: 14px 12px 48px; }
     header { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
     .brand h1 { font-size: 1.1rem; font-weight: 700; }
@@ -343,7 +344,7 @@
           <button type="button" class="active" data-emp-section="checkin">تسجيل الحضور</button>
           <button type="button" data-emp-section="attendance">سجل الحضور</button>
           <button type="button" data-emp-section="salary">مرتبي</button>
-          <button type="button" data-emp-section="leave">طلب إجازة</button>
+          <button type="button" data-emp-section="leave">طلب إجازة</button><button type="button" data-emp-section="uniform">الزي الرسمي</button>
         </nav>
 
         <!-- القسم 1: تسجيل الحضور والانصراف -->
@@ -562,7 +563,7 @@
           <div id="leaveFeedback" class="status-msg hidden"></div>
           <div class="pay-white-card" style="margin-top:14px;"><div class="pay-sec-title">طلباتي وحالة الموافقة</div><div id="employeeLeaveList"></div></div>
         </section>
-      </div>
+<section id="uniformEmployeeSection" class="card hidden"><div class="card-title">متابعة الزي الرسمي</div><div id="uniformEmployeeStatus" class="status-msg warn">لا يوجد طلب تصوير حاليًا.</div><div class="uniform-camera"><video id="uniformVideo" autoplay playsinline muted></video></div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button type="button" id="uniformStartCamera">تشغيل الكاميرا</button><button type="button" class="primary" id="uniformCapture" disabled>تصوير وإرسال الآن</button></div><p style="font-size:.8rem;color:var(--muted);margin-top:10px">الصورة تُرسل مؤقتًا للمراجعة ثم تُحذف، ولا تُضاف لملف العامل أو سجل دائم.</p><button type="button" id="uniformNotifyEnable">تفعيل إشعارات الطلبات</button></section>      </div>
     </section>
 
     <!-- لوحة الإدارة -->
@@ -573,14 +574,14 @@
           <button id="btnBackToEmployee" type="button">العودة لبوابة الموظفين</button>
         </div>
         <div class="tabs">
-          <button type="button" class="active" data-tab="tabAttendance">الحضور والصور</button>
+          <button type="button" class="active" data-tab="tabAttendance">الحضور والصور</button><button type="button" data-tab="tabUniform">متابعة الزي</button>
           <button type="button" data-tab="tabEmployees">الموظفون والأكواد</button>
           <button type="button" data-tab="tabPayrollAdmin">بوابة الرواتب والملفات</button>
           <button type="button" data-tab="tabLeaves">طلبات الإجازات</button>
           <button type="button" data-tab="tabSettings">المقر والسحابة</button>
         </div>
 
-        <div id="tabLeaves" class="hidden"><div class="card-title">طلبات الإجازات الواردة</div><div id="adminLeaveRequests"></div></div>
+        <div id="tabUniform" class="hidden"><div class="card-title">طلبات تصوير الزي الرسمي المفاجئة</div><div class="grid-2"><div class="field"><label>اختر العامل</label><select id="uniformEmployeeSelect"></select></div><div class="field"><label>مهلة الاستجابة بالدقائق</label><input id="uniformDeadline" type="number" min="1" max="30" value="3"></div></div><button type="button" class="primary" id="uniformSendRequest">إرسال طلب تصوير مفاجئ</button><div id="uniformAdminFeedback" class="status-msg hidden"></div><div class="card-title" style="margin-top:18px">الطلبات وحالة الاستجابة</div><div id="uniformAdminRequests"></div><div id="uniformReviewArea" class="uniform-panel hidden"></div><p style="font-size:.8rem;color:var(--muted)">الصور لا تُحفظ كسجل؛ تُنقل مؤقتًا للمراجعة ثم تُحذف فور استلامها.</p></div><div id="tabLeaves" class="hidden"><div class="card-title">طلبات الإجازات الواردة</div><div id="adminLeaveRequests"></div></div>
 
         <!-- تبويب 1: الحضور -->
         <div id="tabAttendance">
@@ -1714,7 +1715,7 @@
         document.querySelectorAll("[data-tab]").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         const target = btn.dataset.tab;
-        ["tabAttendance", "tabEmployees", "tabPayrollAdmin", "tabLeaves", "tabSettings"].forEach((id) => {
+        ["tabAttendance", "tabUniform", "tabEmployees", "tabPayrollAdmin", "tabLeaves", "tabSettings"].forEach((id) => {
           document.getElementById(id).classList.toggle("hidden", id !== target);
         });
         if (target === "tabPayrollAdmin") renderAdminPayrollSection();
@@ -2246,6 +2247,29 @@
       handlingAppBack = false;
       try { history.pushState({ nefertariApp: true, at: Date.now() }, "", location.href); } catch {}
     });
+
+
+    // Uniform compliance: photos are only transient transport payloads.
+    const uniformBase=()=>((state.settings.firebaseUrl||"").trim().replace(/\/+$/,"")+"/uniform_checks");
+    const uniformUrl=(p)=>uniformBase()+"/"+p+".json";
+    let uniformStream=null,uniformActiveRequest=null,uniformPollBusy=false;
+    async function uniformRead(p){const r=await fetch(uniformUrl(p),{cache:"no-store"});if(!r.ok)throw new Error("تعذر الاتصال ("+r.status+")");return r.json();}
+    async function uniformWrite(p,v,m="PUT"){const r=await fetch(uniformUrl(p),{method:m,headers:{"Content-Type":"application/json"},body:m==="DELETE"?undefined:JSON.stringify(v)});if(!r.ok)throw new Error("فشل الإرسال ("+r.status+")");return r.json().catch(()=>null);}
+    function uniformFeedback(t,bad=false){const e=document.getElementById("uniformAdminFeedback");e.textContent=t;e.classList.remove("hidden","ok","err");e.classList.add(bad?"err":"ok");}
+    async function uniformStartCamera(){try{uniformStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});document.getElementById("uniformVideo").srcObject=uniformStream;document.getElementById("uniformCapture").disabled=false;document.getElementById("uniformEmployeeStatus").textContent="الكاميرا جاهزة. أظهر الزي كاملًا قدر الإمكان.";}catch(e){document.getElementById("uniformEmployeeStatus").textContent="تعذر فتح الكاميرا. راجع إذن الكاميرا."}}
+    function uniformStopCamera(){if(uniformStream)uniformStream.getTracks().forEach(t=>t.stop());uniformStream=null;const v=document.getElementById("uniformVideo");if(v)v.srcObject=null;const b=document.getElementById("uniformCapture");if(b)b.disabled=true;}
+    async function uniformCaptureAndSend(){if(!uniformActiveRequest||!uniformStream)return;const v=document.getElementById("uniformVideo");if(!v.videoWidth)return;const c=document.createElement("canvas");c.width=Math.min(v.videoWidth,960);c.height=Math.round(c.width*v.videoHeight/v.videoWidth);c.getContext("2d").drawImage(v,0,0,c.width,c.height);const id=uniformActiveRequest.id;try{await uniformWrite("submissions/"+id,{empId:String(currentEmployee.id),submittedAt:Date.now(),photo:c.toDataURL("image/jpeg",.58)});await uniformWrite("requests/"+id,{...uniformActiveRequest,status:"submitted",submittedAt:Date.now()});uniformActiveRequest=null;document.getElementById("uniformEmployeeStatus").textContent="وصلت الصورة للإدارة للمراجعة المؤقتة.";uniformStopCamera();}catch(e){document.getElementById("uniformEmployeeStatus").textContent=e.message;}}
+    async function uniformAskNotification(){if(!("Notification"in window)){alert("الإشعارات غير مدعومة.");return;}const p=await Notification.requestPermission();document.getElementById("uniformEmployeeStatus").textContent=p==="granted"?"تم السماح بالإشعارات أثناء تشغيل التطبيق.":"لم يتم السماح بالإشعارات.";}
+    async function uniformPoll(){if(uniformPollBusy||!state.settings.firebaseUrl)return;uniformPollBusy=true;try{const req=await uniformRead("requests")||{},now=Date.now();for(const [id,q] of Object.entries(req)){if(q.status==="requested"&&q.deadlineAt<now)uniformWrite("requests/"+id,{...q,status:"expired",expiredAt:now}).catch(()=>{});}if(currentEmployee){const q=Object.entries(req).map(([id,x])=>({id,...x})).filter(x=>String(x.empId)===String(currentEmployee.id)&&x.status==="requested"&&x.deadlineAt>now).sort((a,b)=>b.createdAt-a.createdAt)[0];if(q&&(!uniformActiveRequest||uniformActiveRequest.id!==q.id)){uniformActiveRequest=q;document.getElementById("uniformEmployeeStatus").textContent="مطلوب تصوير الزي الآن. المهلة محدودة.";if("Notification"in window&&Notification.permission==="granted"&&document.visibilityState==="visible")new Notification("نفرتاري – متابعة الزي",{body:"مطلوب تصوير الزي الرسمي الآن."});}}if(!document.getElementById("adminPanel").classList.contains("hidden"))await uniformRenderAdmin(req);}catch(e){}finally{uniformPollBusy=false;}}
+    async function uniformRenderAdmin(req){const box=document.getElementById("uniformAdminRequests"),items=Object.entries(req).map(([id,q])=>({id,...q})).sort((a,b)=>b.createdAt-a.createdAt);box.innerHTML=items.length?items.map(q=>{const emp=state.employees.find(e=>String(e.id)===String(q.empId)),st={requested:"بانتظار التصوير",submitted:"الصورة وصلت",reviewed:"تمت المراجعة",expired:"انتهت المهلة"}[q.status]||q.status;return '<div class="uniform-item"><b>'+escapeHtml(emp?.name||q.empName||"عامل")+'</b><div>'+new Date(q.createdAt).toLocaleString("ar-EG")+' — '+st+'</div>'+(q.status==="submitted"?'<button type="button" data-uniform-review="'+q.id+'">عرض مؤقت للمراجعة</button>':'')+'</div>';}).join(""):'<div class="empty-state">لا توجد طلبات تصوير.</div>';box.querySelectorAll("[data-uniform-review]").forEach(b=>b.addEventListener("click",()=>uniformReview(b.dataset.uniformReview)));}
+    async function uniformReview(id){const area=document.getElementById("uniformReviewArea");try{const d=await uniformRead("submissions/"+id);if(!d?.photo){area.textContent="الصورة غير متاحة.";area.classList.remove("hidden");return;}area.innerHTML='<b>الصورة المؤقتة للمراجعة</b><img alt="صورة الزي" style="display:block;width:100%;max-width:420px;border-radius:12px;margin:12px auto" src="'+d.photo+'"><div style="display:flex;gap:8px"><button type="button" id="uniformApprove">ملتزم بالزي</button><button type="button" id="uniformReject">غير ملتزم</button></div>';area.classList.remove("hidden");await uniformWrite("submissions/"+id,null,"DELETE");document.getElementById("uniformApprove").onclick=()=>uniformFinishReview(id,"ملتزم بالزي");document.getElementById("uniformReject").onclick=()=>uniformFinishReview(id,"غير ملتزم");}catch(e){area.textContent=e.message;area.classList.remove("hidden");}}
+    async function uniformFinishReview(id,result){const req=await uniformRead("requests")||{},q=req[id];if(!q)return;await uniformWrite("requests/"+id,{...q,status:"reviewed",result,reviewedAt:Date.now()});document.getElementById("uniformReviewArea").textContent="تم تسجيل النتيجة: "+result+" — الصورة حُذفت.";uniformPoll();}
+    document.getElementById("uniformStartCamera").addEventListener("click",uniformStartCamera);
+    document.getElementById("uniformCapture").addEventListener("click",uniformCaptureAndSend);
+    document.getElementById("uniformNotifyEnable").addEventListener("click",uniformAskNotification);
+    document.getElementById("uniformSendRequest").addEventListener("click",async()=>{const emp=state.employees.find(e=>String(e.id)===document.getElementById("uniformEmployeeSelect").value);if(!emp){uniformFeedback("اختر العامل أولًا.",true);return;}const mins=Math.max(1,Math.min(30,Number(document.getElementById("uniformDeadline").value)||3)),id="u"+Date.now()+Math.random().toString(36).slice(2,7),now=Date.now(),q={empId:String(emp.id),empName:emp.name,createdAt:now,deadlineAt:now+mins*60000,status:"requested"};try{await uniformWrite("requests/"+id,q);uniformFeedback("تم إرسال الطلب إلى "+emp.name+".");uniformPoll();}catch(e){uniformFeedback(e.message,true);}});
+    document.getElementById("uniformEmployeeSelect").innerHTML=state.employees.map(e=>'<option value="'+String(e.id).replace(/"/g,"")+'">'+escapeHtml(e.name)+'</option>').join("");
+    setInterval(uniformPoll,5000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")uniformPoll();});window.addEventListener("beforeunload",uniformStopCamera);
 
     updateClock();
     setInterval(updateClock, 1000);
