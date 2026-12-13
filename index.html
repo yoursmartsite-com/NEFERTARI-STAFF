@@ -150,6 +150,55 @@
     .payroll-day.absent { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
     .payroll-day.sick { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
     .payroll-day.off { background: rgba(148, 163, 184, 0.14); color: var(--muted); }
+  
+    /* توحيد ألوان بوابة الموظف والرواتب مع الثيم الداكن */
+    #employeePortal .pay-white-card,
+    #employeePortal .pay-sub-header,
+    #employeePortal .pay-quick-btn,
+    #employeePortal .pay-day-tile,
+    #employeePortal .pay-light-field input,
+    #employeePortal .pay-light-field select,
+    #employeePortal .pay-month-picker,
+    #employeePortal .pay-back-btn,
+    #employeePortal .pay-outline-btn,
+    #employeePortal .pay-info-banner,
+    #employeePortal .payroll-day,
+    #employeePortal .pay-info-card,
+    #employeePortal .pay-profile-card {
+      background: #1e293b !important;
+      color: #f8fafc !important;
+      border-color: #475569 !important;
+      box-shadow: none !important;
+    }
+    #employeePortal .pay-white-card *,
+    #employeePortal .pay-sub-header *,
+    #employeePortal .pay-quick-btn *,
+    #employeePortal .pay-day-tile *,
+    #employeePortal .pay-light-field label,
+    #employeePortal .pay-back-btn,
+    #employeePortal .pay-outline-btn,
+    #employeePortal .pay-info-banner,
+    #employeePortal .payroll-day * {
+      color: #f8fafc !important;
+    }
+    #employeePortal .pay-net-label,
+    #employeePortal .pay-period-text,
+    #employeePortal .pay-footer-hint,
+    #employeePortal .pay-emp-sub,
+    #employeePortal .pay-light-field label {
+      color: #cbd5e1 !important;
+    }
+    #employeePortal .pay-net-val { color: #34d399 !important; }
+    #employeePortal .pay-day-tile.is-absent { background: #3b2630 !important; border-color: #7f1d1d !important; }
+    #employeePortal .pay-day-tile.is-absent *,
+    #employeePortal .txt-red { color: #fca5a5 !important; }
+    #employeePortal .pay-quick-btn:hover,
+    #employeePortal .pay-back-btn:hover,
+    #employeePortal .pay-outline-btn:hover { background: #334155 !important; }
+    #employeePortal .pay-light-field input::placeholder { color: #94a3b8 !important; }
+    #employeePortal .pay-white-card .pay-info-banner { background: #26374d !important; color: #dbeafe !important; }
+    #employeePortal .pay-white-card img.med-card-preview { background: #fff !important; }
+
   </style>
 </head>
 <body>
