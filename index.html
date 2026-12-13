@@ -456,7 +456,7 @@
                     <span>المستحقات</span>
                     <b id="payrollGrossDetail" style="direction:ltr;">0.00</b>
                   </div>
-                  <div class="pay-row"><span>الراتب الأساسي</span><b id="payrollBase">0.00</b></div>
+                  <div class="pay-row"><span>الراتب الأساسي</span><b id="payrollBase">0.00</b></div>\n                  <div class="pay-row"><span>أيام الجمعة/العطلات الإضافية</span><b id="payrollExtraDays">0</b></div>\n                  <div class="pay-row"><span>قيمة الإضافي (يوم مقابل يوم)</span><b id="payrollExtraPay">0.00</b></div>
                 </div>
 
                 <!-- الخصومات -->
@@ -575,7 +575,7 @@
 
         <!-- تبويب 1: الحضور -->
         <div id="tabAttendance">
-          <div class="card" style="margin-bottom:16px"><div class="card-title">تقويم الإدارة للتحكم الكامل في الحضور والغياب</div><div class="grid-2"><div class="field"><label>الموظف</label><select id="adminCalendarEmployee"></select></div><div class="field"><label>الشهر</label><input id="adminCalendarMonth" type="month"></div></div><p style="color:var(--muted);font-size:.8rem">اضغط على اليوم لتغيير حالته: تلقائي ← حضور ← غياب ← مرضي ← راحة. الراتب يتحدث تلقائياً.</p><div id="adminAttendanceCalendar" class="payroll-calendar"></div><div id="adminCalendarSummary" class="status-msg"></div></div>
+          <div class="card" style="margin-bottom:16px"><div class="card-title">تقويم الإدارة للتحكم الكامل في الحضور والغياب</div><div class="grid-2"><div class="field"><label>الموظف</label><select id="adminCalendarEmployee"></select></div><div class="field"><label>الشهر</label><input id="adminCalendarMonth" type="month"></div></div><p style="color:var(--muted);font-size:.8rem">اضغط على اليوم لتغيير حالته: تلقائي ← حضور ← غياب ← مرضي ← راحة/عطلة. الجمعة تُحسب راحة تلقائيًا. أي جمعة أو يوم راحة/عطلة عليه بصمتا حضور وانصراف يُضاف له أجر يوم كامل فوق الأساسي.</p><div id="adminAttendanceCalendar" class="payroll-calendar"></div><div id="adminCalendarSummary" class="status-msg"></div></div>
           <div style="margin-bottom:18px">
             <div class="card-title">
               <span>المتواجدون حالياً في العمل</span>
@@ -670,38 +670,38 @@
                 <label>الراتب الأساسي (جنيه)</label>
                 <input type="number" step="0.01" id="admPayBase" placeholder="6796.71" />
               </div>
-              <div class="field">
+              <div class="field" style="display:none;">
                 <label>طريقة احتساب أيام الحضور والغياب</label>
                 <select id="admPayMode">
                   <option value="manual">إدخال يدوي للأيام والمبالغ (مطابق لكشف الشركة)</option>
                   <option value="auto">حساب تلقائي من سجل بصمة الوجه</option>
                 </select>
               </div>
-              <div class="field">
+              <div class="field" style="display:none;">
                 <label>أيام العمل الشهرية (للحساب التلقائي)</label>
                 <input type="number" id="admPayWorkDays" value="26" />
               </div>
-              <div class="field">
+              <div class="field" style="display:none;">
                 <label>أيام الحضور (يدوي)</label>
                 <input type="number" id="admPayPresentDays" value="0" />
               </div>
-              <div class="field">
+              <div class="field" style="display:none;">
                 <label>أيام الغياب (يدوي)</label>
                 <input type="number" id="admPayAbsentDays" value="0" />
               </div>
-              <div class="field">
+              <div class="field" style="display:none;">
                 <label>أيام المرضي (يدوي)</label>
                 <input type="number" id="admPaySickDays" value="0" />
               </div>
-              <div class="field">
+              <div class="field" style="display:none;">
                 <label>قيمة خصم الغياب (جنيه)</label>
                 <input type="number" step="0.01" id="admPayAbsenceMoney" value="0" />
               </div>
-              <div class="field">
+              <div class="field" style="display:none;">
                 <label>قيمة خصم المرضي (جنيه)</label>
                 <input type="number" step="0.01" id="admPaySickMoney" value="0" />
               </div>
-              <div class="field">
+              <div class="field" style="display:none;">
                 <label>خصومات أخرى (جنيه)</label>
                 <input type="number" step="0.01" id="admPayOtherDed" value="0" />
               </div>
@@ -719,7 +719,7 @@
           <div class="table-wrap">
             <table>
               <thead>
-                <tr><th>الموظف</th><th>الكود</th><th>الوظيفة</th><th>الأساسي</th><th>الحضور</th><th>الغياب</th><th>خصم الغياب</th><th>المرضي</th><th>خصم المرضي</th><th>خصم التأخير</th><th>إجمالي الخصومات</th><th>الصافي</th><th>المقاسات والهاتف</th><th>إجراء</th></tr>
+                <tr><th>الموظف</th><th>الكود</th><th>الوظيفة</th><th>الأساسي</th><th>الحضور</th><th>الغياب</th><th>خصم الغياب</th><th>المرضي</th><th>خصم المرضي</th><th>أيام إضافي</th><th>قيمة الإضافي</th><th>خصم التأخير</th><th>إجمالي الخصومات</th><th>الصافي</th><th>المقاسات والهاتف</th><th>إجراء</th></tr>
               </thead>
               <tbody id="adminPayrollSummaryBody"></tbody>
             </table>
@@ -1508,7 +1508,7 @@
         else if (friday) st = "off";
         else if (d < now.getDate()) st = dates.has(d) ? "present" : "absent";
         else if (d === now.getDate() && dates.has(d)) st = "present";
-        const labels = {present:"حضور", absent:"غياب", sick:"مرضي", off:"راحة", future:"—"};
+        const labels = {present:"حضور", absent:"غياب", sick:"مرضي", off:"راحة/عطلة", future:"—"};
         cells.push('<div class="payroll-day ' + st + '"><b>' + d + '</b>' + (labels[st] || "—") + '</div>');
       }
       document.getElementById("payrollCalendar").innerHTML = cells.join("");
@@ -1574,82 +1574,96 @@
       document.getElementById("profSaveMsg").classList.remove("hidden");
     });
 
+    // محرك موحد لحساب الراتب تلقائيًا من البصمات وتقويم الإدارة.
+    // يوم العمل الإضافي = يوم مقابل يوم، بشرط وجود بصمتي حضور وانصراف.
+    function calculatePayroll(emp, y, m) {
+      const p = emp.payroll || {};
+      const base = Math.max(0, Number(p.base || 0));
+      const workDays = Math.max(1, Number(p.workDays || 26));
+      const dayRate = base / workDays;
+      const lastDay = new Date(y, m, 0).getDate();
+      const now = new Date();
+      const lastCheck = y === now.getFullYear() && m === now.getMonth() + 1 ? Math.max(0, now.getDate() - 1) : lastDay;
+      const prefix = String(y) + "-" + String(m).padStart(2, "0") + "-";
+      const dayLogs = new Map();
+      state.logs.filter(l => String(l.empId) === String(emp.id) && l.approval !== "rejected").forEach(l => {
+        const dt = new Date(l.timestamp);
+        if (Number.isNaN(dt.getTime()) || dt.getFullYear() !== y || dt.getMonth() + 1 !== m) return;
+        const date = prefix + String(dt.getDate()).padStart(2, "0");
+        if (!dayLogs.has(date)) dayLogs.set(date, []);
+        dayLogs.get(date).push(l);
+      });
+      let present = 0, absent = 0, sick = 0, extraDays = 0, absenceMoney = 0, sickMoney = 0, lateDeduction = 0;
+      const shiftStart = timeToMinutes(emp.shiftStart || state.settings.shiftStart || "08:00");
+      const shiftEnd = timeToMinutes(emp.shiftEnd || state.settings.shiftEnd || "16:00");
+      const shiftMinutes = Math.max(1, shiftEnd - shiftStart);
+      const grace = Math.max(0, Number(emp.graceMinutes ?? state.settings.graceMinutes ?? 0));
+      for (let d = 1; d <= lastCheck; d++) {
+        const date = prefix + String(d).padStart(2, "0");
+        const override = (state.attendanceDays || {})[String(emp.id) + "_" + date];
+        const status = override && override.status;
+        const friday = new Date(y, m - 1, d).getDay() === 5;
+        const isOff = friday || status === "off";
+        const logs = dayLogs.get(date) || [];
+        const inLogs = logs.filter(l => l.type === "in").sort((a,b) => new Date(a.timestamp) - new Date(b.timestamp));
+        const outLogs = logs.filter(l => l.type === "out");
+        const hasIn = inLogs.length > 0;
+        const hasFullShift = hasIn && outLogs.length > 0;
+        if (isOff) {
+          if (hasFullShift) extraDays++;
+          continue;
+        }
+        if (status === "present") { present++; }
+        else if (status === "absent") { absent++; }
+        else if (status === "sick") { sick++; continue; }
+        else if (hasIn) { present++; }
+        else { absent++; }
+        if (hasIn) {
+          const log = inLogs[0];
+          const minutesLate = log.lateMinutes != null
+            ? Math.max(0, Number(log.lateMinutes) || 0)
+            : Math.max(0, (new Date(log.timestamp).getHours() * 60 + new Date(log.timestamp).getMinutes()) - shiftStart - grace);
+          lateDeduction += (base / (workDays * shiftMinutes)) * minutesLate;
+        }
+      }
+      absenceMoney = dayRate * absent;
+      // المرضي: خصم ربع أجر اليوم حسب السياسة الحالية.
+      sickMoney = dayRate * 0.25 * sick;
+      const extraPay = dayRate * extraDays;
+      const deductions = absenceMoney + sickMoney + lateDeduction;
+      const gross = base + extraPay;
+      return { base, workDays, dayRate, present, absent, sick, extraDays, extraPay, absenceMoney, sickMoney, lateDeduction, deductions, gross, net: gross - deductions };
+    }
+
     function renderEmployeePayroll() {
       if (!currentEmployee) return;
-      const emp = state.employees.find((x) => x.id === currentEmployee.id) || currentEmployee;
+      const emp = state.employees.find((x) => String(x.id) === String(currentEmployee.id)) || currentEmployee;
       currentEmployee = emp;
-
       document.getElementById("payTopName").textContent = emp.name;
       document.getElementById("payTopMeta").textContent = `${emp.pin} | ${emp.role || "موظف"} | ${maskPhone(emp.phone)}`;
-
       const input = document.getElementById("payrollMonth");
       if (!input.value) input.value = new Date().toISOString().slice(0, 7);
       const [y, m] = input.value.split("-").map(Number);
       const monthNames = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
       const lastDay = new Date(y, m, 0).getDate();
       document.getElementById("payPeriodLabel").textContent = `من 1 ${monthNames[m - 1]} ${y} الى ${lastDay} ${monthNames[m - 1]} ${y}`;
-
-      const p = emp.payroll || {};
-      const base = Number(p.base || 0);
-      const extra = 0;
-      const bonus = 0;
-      const other = Number(p.other || 0);
-      let present = 0, absent = 0, sick = 0, absenceMoney = 0, sickMoney = 0;
-
-      if (p.mode === "auto") {
-        const wd = Math.max(1, Number(p.workDays || 26));
-        const now = new Date();
-        const lastCheck = y === now.getFullYear() && m === now.getMonth() + 1 ? now.getDate() - 1 : lastDay;
-        const dates = new Set(
-          state.logs
-            .filter((l) => String(l.empId) === String(emp.id) && l.type === "in")
-            .map((l) => {
-              const d = new Date(l.timestamp);
-              return d.getFullYear() === y && d.getMonth() + 1 === m ? d.getDate() : 0;
-            })
-        );
-        let scheduled = 0, manualSick = 0;
-        for (let d = 1; d <= lastCheck; d++) {
-          const k = emp.id + "_" + y + "-" + String(m).padStart(2,"0") + "-" + String(d).padStart(2,"0");
-          const ov = (state.attendanceDays || {})[k];
-          const friday = new Date(y, m - 1, d).getDay() === 5;
-          if (ov && ov.status === "off") continue;
-          if (ov && ov.status === "present") { present++; continue; }
-          if (ov && ov.status === "absent") { absent++; continue; }
-          if (ov && ov.status === "sick") { manualSick++; continue; }
-          if (dates.has(d)) present++;
-          else if (!friday) absent++;
-        }
-        sick = manualSick + Number(p.sickDays || 0);
-        absent = Math.max(0, absent - Number(p.sickDays || 0));
-        absenceMoney = (base / wd) * absent;
-        sickMoney = (base / wd) * 0.25 * sick;
-      } else {
-        present = Number(p.presentDays || 0);
-        absent = Number(p.absentDays || 0);
-        sick = Number(p.sickDays || 0);
-        absenceMoney = Number(p.absenceMoney || 0);
-        sickMoney = Number(p.sickMoney || 0);
-      }
-
-      const gross = base;
-      const monthLateDeduction = state.logs.filter((l) => l.empId === emp.id && l.type === "in" && new Date(l.timestamp).getFullYear() === y && new Date(l.timestamp).getMonth() + 1 === m).reduce((sum, l) => sum + (Number(l.lateDeduction) || 0), 0);
-      const ded = absenceMoney + sickMoney + other + monthLateDeduction;
-      const net = gross - ded;
+      const result = calculatePayroll(emp, y, m);
       const fmt = (n) => Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-      document.getElementById("payrollNet").textContent = fmt(net);
-      document.getElementById("payrollGross").textContent = fmt(gross);
-      document.getElementById("payrollGrossDetail").textContent = fmt(gross);
-      document.getElementById("payrollDeductions").textContent = fmt(ded);
-      document.getElementById("payrollDeductionDetail").textContent = fmt(ded);
-      document.getElementById("payrollPresent").textContent = present;
-      document.getElementById("payrollAbsent").textContent = absent;
-      document.getElementById("payrollSick").textContent = sick;
-      document.getElementById("payrollBase").textContent = fmt(base);
-      document.getElementById("payrollAbsenceMoney").textContent = fmt(absenceMoney);
-      document.getElementById("payrollSickMoney").textContent = fmt(sickMoney);
-      document.getElementById("payrollOtherDeductions").textContent = fmt(other + monthLateDeduction);
+      document.getElementById("payrollNet").textContent = fmt(result.net);
+      document.getElementById("payrollGross").textContent = fmt(result.gross);
+      document.getElementById("payrollGrossDetail").textContent = fmt(result.gross);
+      document.getElementById("payrollDeductions").textContent = fmt(result.deductions);
+      document.getElementById("payrollDeductionDetail").textContent = fmt(result.deductions);
+      document.getElementById("payrollPresent").textContent = result.present;
+      document.getElementById("payrollAbsent").textContent = result.absent;
+      document.getElementById("payrollSick").textContent = result.sick;
+      document.getElementById("payrollBase").textContent = fmt(result.base);
+      document.getElementById("payrollExtraDays").textContent = result.extraDays;
+      document.getElementById("payrollExtraPay").textContent = fmt(result.extraPay);
+      document.getElementById("payrollAbsenceMoney").textContent = fmt(result.absenceMoney);
+      document.getElementById("payrollSickMoney").textContent = fmt(result.sickMoney);
+      document.getElementById("payrollLateMoney").textContent = fmt(result.lateDeduction);
+      document.getElementById("payrollOtherDeductions").textContent = "0.00";
     }
 
     document.getElementById("payrollMonth").addEventListener("change", renderEmployeePayroll);
@@ -1876,45 +1890,10 @@
       if (sel.value) loadPayrollFormForEmployee(sel.value);
       const monthValue = document.getElementById("adminCalendarMonth").value || new Date().toISOString().slice(0,7);
       const parts = monthValue.split("-").map(Number), y = parts[0], m = parts[1];
-      const now = new Date(), lastDay = new Date(y, m, 0).getDate();
-      const lastCheck = y === now.getFullYear() && m === now.getMonth()+1 ? now.getDate()-1 : lastDay;
       const tbody = document.getElementById("adminPayrollSummaryBody");
       tbody.innerHTML = state.employees.map(e => {
-        const p = e.payroll || {}, base = Number(p.base || 0), gross = base;
-        let present = 0, absent = 0, sick = 0, absenceMoney = 0, sickMoney = 0;
-        if (p.mode === "auto") {
-          const wd = Math.max(1, Number(p.workDays || 26));
-          const actual = new Set(state.logs.filter(l => String(l.empId) === String(e.id) && l.type === "in").map(l => {
-            const d = new Date(l.timestamp);
-            return d.getFullYear() === y && d.getMonth()+1 === m ? d.getDate() : 0;
-          }));
-          for (let d=1; d<=lastCheck; d++) {
-            const date = y + "-" + String(m).padStart(2,"0") + "-" + String(d).padStart(2,"0");
-            const ov = (state.attendanceDays || {})[e.id + "_" + date];
-            if (ov && ov.status === "off") continue;
-            if (ov && ov.status === "present") { present++; continue; }
-            if (ov && ov.status === "sick") { sick++; continue; }
-            if (ov && ov.status === "absent") { absent++; continue; }
-            if (new Date(y,m-1,d).getDay() === 5) continue;
-            if (actual.has(d)) present++; else absent++;
-          }
-          // أيام المرضي المسجلة يدويًا تضاف فقط في الوضع التلقائي.
-          sick += Number(p.sickDays || 0);
-          // لا تخصم اليوم المرضي كغياب مرة ثانية.
-          absent = Math.max(0, absent - Number(p.sickDays || 0));
-          absenceMoney = (base / wd) * absent;
-          sickMoney = (base / wd) * 0.25 * sick;
-        } else {
-          present = Number(p.presentDays || 0);
-          absent = Number(p.absentDays || 0);
-          sick = Number(p.sickDays || 0);
-          absenceMoney = Number(p.absenceMoney || 0);
-          sickMoney = Number(p.sickMoney || 0);
-        }
-        const lateDed = state.logs.filter(l => String(l.empId) === String(e.id) && l.type === "in" && new Date(l.timestamp).getFullYear() === y && new Date(l.timestamp).getMonth()+1 === m).reduce((sum,l) => sum + (Number(l.lateDeduction)||0),0);
-        const ded = absenceMoney + sickMoney + Number(p.other || 0) + lateDed;
-        const net = gross - ded;
-        return '<tr><td>' + escapeHtml(e.name) + '</td><td><strong>' + escapeHtml(e.pin) + '</strong></td><td>' + escapeHtml(e.role || "-") + '</td><td>' + base.toFixed(2) + '</td><td>' + present + '</td><td style="color:#fca5a5;">' + absent + '</td><td style="color:#fca5a5;">' + absenceMoney.toFixed(2) + '</td><td>' + sick + '</td><td>' + sickMoney.toFixed(2) + '</td><td>' + lateDed.toFixed(2) + '</td><td style="color:#fca5a5;">' + ded.toFixed(2) + '</td><td style="color:#6ee7b7;font-weight:700;">' + net.toFixed(2) + '</td><td>تيشرت: ' + escapeHtml(e.shirtSize || "-") + ' | حذاء: ' + escapeHtml(e.shoeSize || "-") + ' | ' + escapeHtml(e.phone || "-") + '</td><td><button type="button" onclick="loadPayrollFormForEmployee(\'' + e.id + '\')">تعديل</button></td></tr>';
+        const r = calculatePayroll(e, y, m);
+        return '<tr><td>' + escapeHtml(e.name) + '</td><td><strong>' + escapeHtml(e.pin) + '</strong></td><td>' + escapeHtml(e.role || "-") + '</td><td>' + r.base.toFixed(2) + '</td><td>' + r.present + '</td><td style="color:#fca5a5;">' + r.absent + '</td><td style="color:#fca5a5;">' + r.absenceMoney.toFixed(2) + '</td><td>' + r.sick + '</td><td>' + r.sickMoney.toFixed(2) + '</td><td>' + r.extraDays + '</td><td style="color:#6ee7b7;">' + r.extraPay.toFixed(2) + '</td><td>' + r.lateDeduction.toFixed(2) + '</td><td style="color:#fca5a5;">' + r.deductions.toFixed(2) + '</td><td style="color:#6ee7b7;font-weight:700;">' + r.net.toFixed(2) + '</td><td>تيشرت: ' + escapeHtml(e.shirtSize || "-") + ' | حذاء: ' + escapeHtml(e.shoeSize || "-") + ' | ' + escapeHtml(e.phone || "-") + '</td><td><button type="button" onclick="loadPayrollFormForEmployee(\'' + e.id + '\')">تعديل</button></td></tr>';
       }).join("");
     }
 
@@ -1932,7 +1911,7 @@
       preset.value = currentStart === "08:00" && currentEnd === "16:00" ? "morning" : currentStart === "16:00" && currentEnd === "22:00" ? "evening" : "custom";
       document.getElementById("admEmpGrace").value = emp.graceMinutes ?? state.settings.graceMinutes ?? 0;
       document.getElementById("admPayBase").value = p.base ?? 0;
-      document.getElementById("admPayMode").value = p.mode || "manual";
+      document.getElementById("admPayMode").value = "auto";
       document.getElementById("admPayWorkDays").value = p.workDays ?? 26;
       document.getElementById("admPayPresentDays").value = p.presentDays ?? 0;
       document.getElementById("admPayAbsentDays").value = p.absentDays ?? 0;
@@ -1964,18 +1943,18 @@
         emp.graceMinutes = Math.max(0, Math.min(60, Number(document.getElementById("admEmpGrace").value || 0)));
         if (medImgDataUrl) emp.medicalCardImg = medImgDataUrl;
         emp.payroll = {
-          mode: document.getElementById("admPayMode").value,
+          mode: "auto",
           base: Number(document.getElementById("admPayBase").value || 0),
           extra: 0,
           bonus: 0,
           bonusPct: "",
-          workDays: Number(document.getElementById("admPayWorkDays").value || 26),
-          presentDays: Number(document.getElementById("admPayPresentDays").value || 0),
-          absentDays: Number(document.getElementById("admPayAbsentDays").value || 0),
-          sickDays: Number(document.getElementById("admPaySickDays").value || 0),
-          absenceMoney: Number(document.getElementById("admPayAbsenceMoney").value || 0),
-          sickMoney: Number(document.getElementById("admPaySickMoney").value || 0),
-          other: Number(document.getElementById("admPayOtherDed").value || 0)
+          workDays: 26,
+          presentDays: 0,
+          absentDays: 0,
+          sickDays: 0,
+          absenceMoney: 0,
+          sickMoney: 0,
+          other: 0
         };
         saveState();
         renderAdminPayrollSection();
@@ -1997,18 +1976,17 @@
     });
 
     document.getElementById("btnExportPayrollCsv").addEventListener("click", () => {
-      const rows = [["الاسم", "الكود", "الوظيفة", "الأساسي", "إجمالي المستحقات", "الغياب", "المرضي", "خصم التأخير", "خصومات أخرى", "صافي المرتب", "مقاس التيشرت", "مقاس الحذاء", "الهاتف"]];
-      state.employees.forEach((e) => {
-        const p = e.payroll || {};
-        const gross = Number(p.base || 0);
-        const lateDed = state.logs.filter((l) => l.empId === e.id && l.type === "in" && new Date(l.timestamp).getFullYear() === new Date().getFullYear() && new Date(l.timestamp).getMonth() === new Date().getMonth()).reduce((sum, l) => sum + (Number(l.lateDeduction) || 0), 0);
-        const ded = Number(p.absenceMoney || 0) + Number(p.sickMoney || 0) + Number(p.other || 0) + lateDed;
-        rows.push([e.name, e.pin, e.role || "", p.base || 0, gross.toFixed(2), p.absenceMoney || 0, p.sickMoney || 0, lateDed.toFixed(2), p.other || 0, (gross - ded).toFixed(2), e.shirtSize || "", e.shoeSize || "", e.phone || ""]);
+      const monthValue = document.getElementById("adminCalendarMonth").value || new Date().toISOString().slice(0,7);
+      const [y,m] = monthValue.split("-").map(Number);
+      const rows = [["الاسم","الكود","الوظيفة","الراتب الأساسي","الحضور","الغياب","خصم الغياب","المرضي","خصم المرضي","أيام إضافي","قيمة الإضافي","خصم التأخير","إجمالي الخصومات","صافي المرتب","مقاس التيشرت","مقاس الحذاء","الهاتف"]];
+      state.employees.forEach(e => {
+        const r = calculatePayroll(e,y,m);
+        rows.push([e.name,e.pin,e.role||"",r.base.toFixed(2),r.present,r.absent,r.absenceMoney.toFixed(2),r.sick,r.sickMoney.toFixed(2),r.extraDays,r.extraPay.toFixed(2),r.lateDeduction.toFixed(2),r.deductions.toFixed(2),r.net.toFixed(2),e.shirtSize||"",e.shoeSize||"",e.phone||""]);
       });
-      const csv = "\uFEFF" + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const csv = "\uFEFF" + rows.map(row => row.map(c => '"' + String(c).replace(/"/g,'""') + '"').join(",")).join("\n");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
-      a.download = `payroll_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `payroll_${monthValue}.csv`;
       a.click();
     });
 
