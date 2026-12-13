@@ -4,13 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f172a" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="./icon.svg" />
-  <title>نظام الحضور والانصراف الذكي — بصمة الوجه والكود الخاص</title>
+  <title>نظام الحضور والانصراف الذكي وبوابة الرواتب</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -24,490 +18,150 @@
       --success: #10b981;
       --warning: #f59e0b;
       --danger: #ef4444;
+      --pay-red: #b91c1c;
+      --pay-red-dark: #991b1b;
       --radius: 14px;
     }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.5; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 14px 12px 48px; }
+    header { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+    .brand h1 { font-size: 1.1rem; font-weight: 700; }
+    .brand p { font-size: 0.8rem; color: var(--muted); }
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .pill { background: var(--surface-2); border: 1px solid var(--border); padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; color: var(--text); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    button, input, select, textarea { font-family: inherit; color: var(--text); }
+    button { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 9px 14px; font-size: 0.86rem; font-weight: 600; cursor: pointer; transition: 0.15s ease; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    button:hover { background: #334155; }
+    button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    button.primary:hover { background: var(--primary-hover); }
+    button.success { background: var(--success); border-color: var(--success); color: #06281e; }
+    button.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+    button.warning { background: var(--warning); border-color: var(--warning); color: #1f1400; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; }
+    .card-title { font-size: 1rem; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .pin-box { max-width: 380px; margin: 0 auto; text-align: center; }
+    .pin-display { width: 100%; text-align: center; font-size: 1.5rem; letter-spacing: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; margin: 12px 0; }
+    .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+    .numpad button { padding: 14px; font-size: 1.15rem; border-radius: 12px; }
+    .employee-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    .camera-wrap { position: relative; width: 100%; max-width: 360px; aspect-ratio: 4 / 3; margin: 0 auto 12px; background: #020617; border: 2px solid var(--border); border-radius: 16px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    video, .preview-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .face-oval { position: absolute; width: 56%; height: 76%; border: 2px dashed rgba(59, 130, 246, 0.85); border-radius: 50%; pointer-events: none; }
+    .status-msg { padding: 10px 14px; border-radius: 10px; font-size: 0.86rem; margin-top: 10px; border: 1px solid var(--border); background: var(--surface-2); }
+    .status-msg.ok { border-color: rgba(16, 185, 129, 0.5); background: rgba(16, 185, 129, 0.12); color: #a7f3d0; }
+    .status-msg.err { border-color: rgba(239, 68, 68, 0.5); background: rgba(239, 68, 68, 0.14); color: #fecaca; }
+    .status-msg.warn { border-color: rgba(245, 158, 11, 0.5); background: rgba(245, 158, 11, 0.14); color: #fde68a; }
+    .employee-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 14px 0; position: sticky; top: 8px; z-index: 5; background: var(--surface); padding: 8px; border-radius: 14px; border: 1px solid var(--border); }
+    .employee-tabs button { min-width: 0; padding: 10px 6px; font-size: 0.86rem; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .tabs button.active, .employee-tabs button.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    .on-duty-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+    .duty-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; gap: 10px; align-items: center; cursor: pointer; }
+    .duty-card:hover { border-color: var(--primary); }
+    .avatar { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; background: var(--bg); border: 1px solid var(--border); flex-shrink: 0; display: grid; place-items: center; font-weight: 700; color: var(--muted); font-size: 0.85rem; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: right; vertical-align: middle; }
+    th { color: var(--muted); font-weight: 600; background: var(--surface-2); }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    .badge.pending { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .badge.approved { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    .badge.rejected { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    input[type="text"], input[type="number"], input[type="password"], input[type="url"], input[type="tel"], input[type="month"], select, textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; font-size: 0.9rem; }
+    label { display: block; font-size: 0.83rem; color: var(--muted); margin-bottom: 5px; }
+    .field { margin-bottom: 12px; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.82); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); max-width: 640px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 18px; }
+    .compare-box { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
+    .compare-box img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); }
+    .empty-state { text-align: center; padding: 24px 14px; color: var(--muted); background: var(--surface-2); border: 1px dashed var(--border); border-radius: 12px; }
+    .hidden { display: none !important; }
+    .line-icon { width: 17px; height: 17px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-    }
+    /* بطاقات قائمة الموظفين في الإدارة (متجاوبة ونظيفة على الموبايل) */
+    .emp-cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 12px; }
+    .emp-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .emp-card-top { display: flex; align-items: center; gap: 12px; }
+    .emp-card-info { flex: 1; min-width: 0; }
+    .emp-card-name { font-weight: 700; font-size: 0.98rem; color: #fff; line-height: 1.4; word-break: break-word; }
+    .emp-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 5px; font-size: 0.78rem; color: var(--muted); }
+    .code-chip { background: rgba(59, 130, 246, 0.18); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.4); padding: 2px 8px; border-radius: 8px; font-weight: 700; direction: ltr; }
+    .emp-actions { display: flex; flex-wrap: wrap; gap: 7px; padding-top: 10px; border-top: 1px solid var(--border); }
+    .emp-actions button, .emp-actions a { padding: 7px 11px; font-size: 0.79rem; border-radius: 9px; white-space: nowrap; flex: 1 1 auto; justify-content: center; }
 
-    body {
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      line-height: 1.5;
-    }
+    /* بوابة الرواتب والخدمات الذاتية للموظف */
+    .pay-portal { background: #f3f4f6; color: #1f2937; border-radius: 22px; overflow: hidden; box-shadow: 0 12px 32px rgba(0,0,0,0.35); margin-top: 10px; }
+    .pay-top-banner { background: linear-gradient(135deg, var(--pay-red) 0%, var(--pay-red-dark) 100%); color: #fff; padding: 18px 16px 38px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .pay-top-right { display: flex; align-items: center; gap: 10px; }
+    .pay-logo-badge { width: 44px; height: 44px; border-radius: 50%; background: #fff; color: var(--pay-red); display: grid; place-items: center; font-weight: 800; font-size: 0.68rem; text-align: center; line-height: 1.1; flex-shrink: 0; border: 2px solid #fecaca; }
+    .pay-emp-name { font-size: 1.02rem; font-weight: 700; }
+    .pay-emp-sub { font-size: 0.78rem; opacity: 0.92; margin-top: 2px; }
+    .pay-logout-pill { background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.3); color: #fff; padding: 6px 14px; border-radius: 999px; font-size: 0.8rem; }
+    .pay-logout-pill:hover { background: rgba(255,255,255,0.28); }
+    .pay-body { padding: 0 14px 20px; margin-top: -24px; }
+    .pay-white-card { background: #fff; border-radius: 20px; padding: 16px; margin-bottom: 12px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06); }
+    .pay-period-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .pay-period-text { font-size: 0.82rem; color: #6b7280; }
+    .pay-month-picker { background: #f9fafb !important; color: #111827 !important; border: 1px solid #e5e7eb !important; padding: 4px 8px !important; font-size: 0.8rem !important; max-width: 145px; border-radius: 8px !important; }
+    .pay-net-box { text-align: center; padding: 6px 0 12px; }
+    .pay-net-label { font-size: 0.88rem; color: #6b7280; }
+    .pay-net-val { font-size: 2.2rem; font-weight: 800; color: #047857; direction: ltr; display: inline-block; margin-top: 2px; }
+    .pay-net-curr { font-size: 0.9rem; color: #374151; font-weight: 700; margin-right: 4px; }
+    .pay-split-2 { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid #f3f4f6; padding-top: 12px; text-align: center; }
+    .pay-split-2 div + div { border-right: 1px solid #e5e7eb; }
+    .pay-split-2 span { display: block; font-size: 0.78rem; color: #6b7280; }
+    .pay-split-2 b { display: block; font-size: 1.05rem; margin-top: 2px; direction: ltr; }
+    .pay-quick-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .pay-quick-btn { background: #fff; color: #1f2937; border: none; border-radius: 16px; padding: 14px 8px; flex-direction: column; gap: 6px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05); font-size: 0.84rem; font-weight: 700; }
+    .pay-quick-btn:hover { background: #fef2f2; color: var(--pay-red); }
+    .pay-quick-btn svg { color: var(--pay-red); width: 22px; height: 22px; }
+    .pay-sec-title { font-size: 0.98rem; font-weight: 700; color: #111827; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
+    .pay-days-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .pay-day-tile { background: #f3f4f6; border-radius: 14px; padding: 12px 4px; text-align: center; }
+    .pay-day-tile.is-absent { background: #fee2e2; color: #b91c1c; }
+    .pay-day-tile b { display: block; font-size: 1.45rem; }
+    .pay-day-tile span { font-size: 0.78rem; color: #6b7280; }
+    .pay-day-tile.is-absent span { color: #b91c1c; }
+    .pay-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #f3f4f6; font-size: 0.88rem; }
+    .pay-row:last-child { border-bottom: none; }
+    .pay-row b { direction: ltr; font-size: 0.95rem; }
+    .txt-red { color: #dc2626; }
+    .pay-footer-hint { text-align: center; font-size: 0.78rem; color: #6b7280; padding: 8px 12px 4px; line-height: 1.6; }
 
-    .container {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 18px 14px 48px;
-    }
-
-    header {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px 18px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-
-    .brand h1 {
-      font-size: 1.15rem;
-      font-weight: 700;
-    }
-
-    .brand p {
-      font-size: 0.82rem;
-      color: var(--muted);
-    }
-
-    .header-actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .pill {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 0.82rem;
-      color: var(--text);
-    }
-
-    button, input, select, textarea {
-      font-family: inherit;
-      color: var(--text);
-    }
-
-    button {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 14px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: 0.15s ease;
-    }
-
-    button:hover {
-      background: #334155;
-    }
-
-    button.primary {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #fff;
-    }
-
-    button.primary:hover {
-      background: var(--primary-hover);
-    }
-
-    button.success {
-      background: var(--success);
-      border-color: var(--success);
-      color: #06281e;
-    }
-
-    button.danger {
-      background: var(--danger);
-      border-color: var(--danger);
-      color: #fff;
-    }
-
-    button.warning {
-      background: var(--warning);
-      border-color: var(--warning);
-      color: #1f1400;
-    }
-
-    button:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px;
-      margin-bottom: 16px;
-    }
-
-    .card-title {
-      font-size: 1rem;
-      font-weight: 700;
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .pin-box {
-      max-width: 380px;
-      margin: 0 auto;
-      text-align: center;
-    }
-
-    .pin-display {
-      width: 100%;
-      text-align: center;
-      font-size: 1.5rem;
-      letter-spacing: 8px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 14px;
-      margin: 12px 0;
-    }
-
-    .numpad {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-top: 10px;
-    }
-
-    .numpad button {
-      padding: 14px;
-      font-size: 1.15rem;
-      border-radius: 12px;
-    }
-
-    .employee-banner {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 14px;
-    }
-
-    .camera-wrap {
-      position: relative;
-      width: 100%;
-      max-width: 380px;
-      aspect-ratio: 4 / 3;
-      margin: 0 auto 12px;
-      background: #020617;
-      border: 2px solid var(--border);
-      border-radius: 16px;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    video, .preview-img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    .face-oval {
-      position: absolute;
-      width: 56%;
-      height: 76%;
-      border: 2px dashed rgba(59, 130, 246, 0.85);
-      border-radius: 50%;
-      pointer-events: none;
-    }
-
-    .status-msg {
-      padding: 10px 14px;
-      border-radius: 10px;
-      font-size: 0.88rem;
-      margin-top: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-    }
-
-    .status-msg.ok {
-      border-color: rgba(16, 185, 129, 0.5);
-      background: rgba(16, 185, 129, 0.12);
-    }
-
-    .status-msg.err {
-      border-color: rgba(239, 68, 68, 0.5);
-      background: rgba(239, 68, 68, 0.14);
-    }
-
-    .status-msg.warn {
-      border-color: rgba(245, 158, 11, 0.5);
-      background: rgba(245, 158, 11, 0.14);
-    }
-
-    .employee-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0;position:sticky;top:8px;z-index:5;background:var(--panel);padding:8px;border-radius:14px}
-    .employee-tabs button{min-width:0;padding:11px 6px;font-size:.88rem}
-    .employee-section{margin-top:12px}
-    .tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 16px;
-    }
-
-    .tabs button.active {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #fff;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 14px;
-    }
-
-    .on-duty-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-      gap: 12px;
-    }
-
-    .duty-card {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      cursor: pointer;
-    }
-
-    .duty-card:hover {
-      border-color: var(--primary);
-    }
-
-    .avatar {
-      width: 54px;
-      height: 54px;
-      border-radius: 10px;
-      object-fit: cover;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      flex-shrink: 0;
-    }
-
-    .table-wrap {
-      overflow-x: auto;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.85rem;
-    }
-
-    th, td {
-      padding: 10px 8px;
-      border-bottom: 1px solid var(--border);
-      text-align: right;
-      vertical-align: middle;
-    }
-
-    th {
-      color: var(--muted);
-      font-weight: 600;
-      background: var(--surface-2);
-    }
-
-    .badge {
-      display: inline-block;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 0.76rem;
-      font-weight: 700;
-    }
-
-    .badge.pending {
-      background: rgba(245, 158, 11, 0.2);
-      color: #fcd34d;
-    }
-
-    .badge.approved {
-      background: rgba(16, 185, 129, 0.2);
-      color: #6ee7b7;
-    }
-
-    .badge.rejected {
-      background: rgba(239, 68, 68, 0.2);
-      color: #fca5a5;
-    }
-
-    input[type="text"], input[type="number"], input[type="password"], input[type="url"], select, textarea {
-      width: 100%;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 12px;
-      font-size: 0.9rem;
-    }
-
-    label {
-      display: block;
-      font-size: 0.84rem;
-      color: var(--muted);
-      margin-bottom: 5px;
-    }
-
-    .field {
-      margin-bottom: 12px;
-    }
-
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(2, 6, 23, 0.8);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 50;
-    }
-
-    .modal-backdrop.open {
-      display: flex;
-    }
-
-    .modal {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      max-width: 640px;
-      width: 100%;
-      max-height: 90vh;
-      overflow-y: auto;
-      padding: 18px;
-    }
-
-    .compare-box {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin: 12px 0;
-    }
-
-    .compare-box img {
-      width: 100%;
-      aspect-ratio: 4 / 3;
-      object-fit: cover;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-    }
-
-    .empty-state {
-      text-align: center;
-      padding: 24px 14px;
-      color: var(--muted);
-      background: var(--surface-2);
-      border: 1px dashed var(--border);
-      border-radius: 12px;
-    }
-
-    .hidden {
-      display: none !important;
-    }
-  
-    /* Lightweight inline line icons */
-    .line-icon {
-      width: 19px;
-      height: 19px;
-      flex: 0 0 19px;
-      display: inline-block;
-      vertical-align: middle;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 1.8;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-    button.has-line-icon {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-    }
-    .tabs button .line-icon { width: 18px; height: 18px; flex-basis: 18px; }
-    .pill .line-icon { width: 16px; height: 16px; flex-basis: 16px; }
-
-  
-.payroll-section{margin-top:22px}.payroll-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}.payroll-head h2{font-size:1.15rem}.payroll-head input{max-width:155px}.payroll-net{background:#fff;color:#087443;border-radius:26px;padding:20px;text-align:center;box-shadow:0 8px 24px #0001}.payroll-net span,.payroll-net small{display:block;color:#777}.payroll-net strong{display:block;font-size:2.5rem;direction:ltr}.payroll-mini{display:grid;grid-template-columns:1fr 1fr;background:#fff;color:#333;border-radius:18px;margin:10px 0 16px;padding:14px;text-align:center}.payroll-mini div+div{border-right:1px solid #ddd}.payroll-mini b{display:block;font-size:1.2rem}.payroll-card{background:#fff;color:#202124;border-radius:22px;padding:17px;margin:12px 0;box-shadow:0 7px 22px #0000000d}.payroll-card h3{display:flex;justify-content:space-between;margin-bottom:14px;font-size:1rem}.payroll-days{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.payroll-days div{background:#f0f2f3;border-radius:17px;padding:15px 4px;text-align:center}.payroll-days .absent{background:#fdebed;color:#b42318}.payroll-days b{display:block;font-size:1.6rem}.payroll-line{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #e5e5e5}.payroll-line b{direction:ltr}.red{color:#b42318}.payroll-note{font-size:.78rem;color:#777;margin-top:10px;line-height:1.7}.payroll-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.payroll-day{border-radius:8px;background:#f0f2f3;text-align:center;padding:7px 1px;font-size:.67rem}.payroll-day b{display:block;font-size:.9rem}.payroll-day.present{background:#d9f4e6;color:#087443}.payroll-day.absent{background:#fdebed;color:#b42318}.payroll-day.off{background:#e9ecef;color:#777}@media(max-width:420px){.payroll-net strong{font-size:2rem}} 
-
-    /* Visible progress feedback for app updates */
-    .pwa-update-note {
-      display: none;
-      position: fixed;
-      inset-inline: 14px;
-      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
-      z-index: 9999;
-      max-width: 460px;
-      margin-inline: auto;
-      padding: 16px;
-      color: var(--text, #f8fafc);
-      background: var(--surface, #172033);
-      border: 1px solid var(--primary, #c9a227);
-      border-radius: 16px;
-      box-shadow: 0 12px 40px rgba(0,0,0,.38);
-    }
-    .pwa-update-note.show { display: block; }
-    .pwa-update-note p { margin: 0 0 12px; line-height: 1.6; }
-    .pwa-update-progress { display: none; align-items: center; gap: 10px; margin: 0 0 12px; color: var(--primary, #e0b83f); font-size: .9rem; }
-    .pwa-update-progress.active { display: flex; }
-    .pwa-update-spinner {
-      width: 22px; height: 22px; flex: 0 0 22px;
-      border: 3px solid rgba(201,162,39,.22);
-      border-top-color: var(--primary, #e0b83f);
-      border-radius: 50%;
-      animation: pwaSpin .8s linear infinite;
-    }
-    .pwa-update-progress.done .pwa-update-spinner {
-      animation: none; border-color: #22c55e;
-      position: relative;
-    }
-    .pwa-update-progress.done .pwa-update-spinner::after {
-      content: "✓"; position: absolute; inset: -2px;
-      display: grid; place-items: center; color: #22c55e; font-weight: 800;
-    }
-    #btnApplyPwaUpdate:disabled { opacity: .65; cursor: wait; }
-    @keyframes pwaSpin { to { transform: rotate(360deg); } }
-    @media (prefers-reduced-motion: reduce) { .pwa-update-spinner { animation-duration: 2s; } }
-
+    /* الشاشات الفرعية داخل بوابة الراتب */
+    .pay-sub-header { background: #fff; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #e5e7eb; }
+    .pay-back-btn { background: #fff; color: #111827; border: 1px solid #d1d5db; border-radius: 999px; padding: 6px 14px; font-size: 0.82rem; }
+    .pay-info-banner { background: #eff6ff; color: #1e40af; border-radius: 14px; padding: 12px 14px; font-size: 0.83rem; margin-bottom: 14px; line-height: 1.6; }
+    .med-card-preview { width: 100%; max-width: 380px; margin: 0 auto 14px; display: block; border-radius: 14px; border: 1px solid #e5e7eb; box-shadow: 0 6px 18px rgba(0,0,0,0.1); }
+    .pay-red-btn { width: 100%; background: var(--pay-red); color: #fff; border: none; border-radius: 999px; padding: 13px; font-size: 0.95rem; font-weight: 700; margin-bottom: 8px; }
+    .pay-red-btn:hover { background: var(--pay-red-dark); }
+    .pay-outline-btn { width: 100%; background: #fff; color: #111827; border: 1px solid #d1d5db; border-radius: 999px; padding: 12px; font-size: 0.9rem; font-weight: 700; }
+    .pay-light-field { margin-bottom: 14px; }
+    .pay-light-field label { color: #374151; font-weight: 600; margin-bottom: 6px; }
+    .pay-light-field input, .pay-light-field select { background: #f9fafb !important; color: #111827 !important; border: 1px solid #d1d5db !important; border-radius: 12px !important; padding: 11px 12px !important; }
+    .payroll-calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 8px; }
+    .payroll-day { border-radius: 8px; background: var(--surface-2); text-align: center; padding: 6px 1px; font-size: 0.66rem; }
+    .payroll-day b { display: block; font-size: 0.86rem; }
+    .payroll-day.present { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
+    .payroll-day.absent { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+    .payroll-day.off { background: rgba(148, 163, 184, 0.14); color: var(--muted); }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
       <div class="brand">
-        <h1>نظام الحضور والانصراف الذكي</h1>
+        <h1>نظام الحضور والانصراف الذكي وبوابة الرواتب</h1>
         <p id="gpsStatus">جاري فحص الموقع الجغرافي...</p>
       </div>
       <div class="header-actions">
         <span class="pill" id="liveClock">--:--:--</span>
-        <span class="pill" id="syncPill">تخزين محلي</span>
-        <button id="btnOpenAdmin">لوحة الإدارة</button>
-        <button id="btnInstallApp" class="pwa-install-btn hidden" type="button">تثبيت التطبيق</button>
+        <span class="pill" id="syncPill">جاهز</span>
+        <button id="btnOpenAdmin" type="button">لوحة الإدارة</button>
       </div>
     </header>
 
@@ -515,14 +169,11 @@
     <section id="employeePortal">
       <div id="pinCard" class="card pin-box">
         <div class="card-title" style="justify-content:center;">دخول الموظف بالكود الخاص</div>
-        <p style="font-size:0.88rem;color:var(--muted);">أدخل الكود المخصص لك من الإدارة للتحقق ببصمة الوجه وتسجيل الحضور أو الانصراف</p>
-
+        <p style="font-size:0.86rem;color:var(--muted);">أدخل الكود المخصص لك من الإدارة لتسجيل الحضور أو الدخول لبوابة الرواتب</p>
         <div id="noEmployeesNotice" class="status-msg warn hidden">
-          لا توجد أكواد موظفين مضافة بعد. افتح <strong>لوحة الإدارة</strong> لإضافة الموظفين وتوليد أكوادهم الخاصة.
+          لا توجد أكواد موظفين مضافة بعد. افتح <strong>لوحة الإدارة</strong> لإضافة العاملين وتوليد أكوادهم تلقائياً.
         </div>
-
-        <input id="pinInput" class="pin-display" type="password" inputmode="numeric" maxlength="8" placeholder="••••" autocomplete="off" />
-
+        <input id="pinInput" class="pin-display" type="password" inputmode="numeric" maxlength="8" placeholder="•••••" autocomplete="off" />
         <div class="numpad">
           <button type="button" data-digit="1">1</button>
           <button type="button" data-digit="2">2</button>
@@ -537,67 +188,220 @@
           <button type="button" data-digit="0">0</button>
           <button type="button" class="primary" id="btnPinSubmit">دخول</button>
         </div>
-
         <div id="pinFeedback" class="status-msg hidden"></div>
       </div>
 
-      <div id="employeeWorkCard" class="card hidden">
-        <div class="employee-banner">
-          <div>
-            <div style="font-weight:700;font-size:1.05rem;" id="empNameTitle">-</div>
-            <div style="font-size:0.84rem;color:var(--muted);" id="empMetaTitle">-</div>
-          </div>
-          <button id="btnEmpLogout">خروج</button>
-        </div>
-
-        <div class="camera-wrap">
-          <video id="videoEl" autoplay playsinline muted></video>
-          <img id="capturedPreview" class="preview-img hidden" alt="لقطة الوجه" />
-          <div class="face-oval" id="faceOval"></div>
-        </div>
-
-        <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:10px;">
-          <button type="button" id="btnStartCam">تشغيل الكاميرا</button>
-          <button type="button" class="primary" id="btnSnapFace">التقاط بصمة الوجه</button>
-          <label style="margin:0;">
-            <span class="pill" style="display:inline-block;cursor:pointer;">رفع صورة بديلة</span>
-            <input type="file" id="fallbackFileInput" accept="image/*" capture="user" class="hidden" />
-          </label>
-        </div>
-
-        <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;">
-          <button type="button" class="success" id="btnCheckIn" disabled>تسجيل حضور</button>
-          <button type="button" class="warning" id="btnCheckOut" disabled>تسجيل انصراف</button>
-        </div>
-
-        <div id="workFeedback" class="status-msg hidden"></div>
-
-        <nav class="tabs employee-tabs" aria-label="أقسام الموظف">
+      <div id="employeeWorkCard" class="hidden">
+        <nav class="employee-tabs" aria-label="أقسام الموظف">
           <button type="button" class="active" data-emp-section="checkin">تسجيل الحضور</button>
           <button type="button" data-emp-section="attendance">سجل الحضور</button>
           <button type="button" data-emp-section="salary">مرتبي</button>
         </nav>
-        <section id="employeeAttendanceSection" class="employee-section hidden">
-          <div class="card-title">سجل الحضور والانصراف</div>
+
+        <!-- القسم 1: تسجيل الحضور والانصراف -->
+        <section id="employeeCheckinSection" class="card">
+          <div class="employee-banner">
+            <div>
+              <div style="font-weight:700;font-size:1.05rem;" id="empNameTitle">-</div>
+              <div style="font-size:0.83rem;color:var(--muted);" id="empMetaTitle">-</div>
+            </div>
+            <button id="btnEmpLogout" type="button">خروج</button>
+          </div>
+          <div class="camera-wrap">
+            <video id="videoEl" autoplay playsinline muted></video>
+            <img id="capturedPreview" class="preview-img hidden" alt="لقطة الوجه" />
+            <div class="face-oval"></div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:10px;">
+            <button type="button" id="btnStartCam">تشغيل الكاميرا</button>
+            <button type="button" class="primary" id="btnSnapFace">التقاط بصمة الوجه</button>
+            <label style="margin:0;">
+              <span class="pill" style="cursor:pointer;">رفع صورة بديلة</span>
+              <input type="file" id="fallbackFileInput" accept="image/*" capture="user" class="hidden" />
+            </label>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;">
+            <button type="button" class="success" id="btnCheckIn" disabled>تسجيل حضور</button>
+            <button type="button" class="warning" id="btnCheckOut" disabled>تسجيل انصراف</button>
+          </div>
+          <div id="workFeedback" class="status-msg hidden"></div>
+        </section>
+
+        <!-- القسم 2: سجل الحضور والانصراف -->
+        <section id="employeeAttendanceSection" class="card hidden">
+          <div class="card-title">
+            <span>سجل الحضور والانصراف</span>
+            <button type="button" onclick="logoutEmployee()">خروج</button>
+          </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>النوع</th><th>الوقت</th><th>التطابق</th><th>الموقع</th><th>الاعتماد</th><th>ملاحظات الإدارة</th></tr></thead>
+              <thead>
+                <tr><th>النوع</th><th>الوقت</th><th>التطابق</th><th>الموقع</th><th>الاعتماد</th><th>ملاحظات</th></tr>
+              </thead>
               <tbody id="empHistoryBody"></tbody>
             </table>
           </div>
-          <div class="payroll-card" style="margin-top:14px;"><h3>تقويم الحضور والغياب</h3><div id="payrollCalendar" class="payroll-calendar"></div></div>
+          <div style="margin-top:16px;">
+            <div class="card-title">تقويم الحضور والغياب للشهر الحالي</div>
+            <div id="payrollCalendar" class="payroll-calendar"></div>
+          </div>
         </section>
-        <section id="employeeSalarySection" class="employee-section hidden">
-        <section id="employeePayroll" class="payroll-section">
-          <div class="payroll-head"><div><small>ملف الموظف المالي</small><h2>مرتبي وحضوري</h2></div><input id="payrollMonth" type="month" aria-label="اختيار الشهر"></div>
-          <div class="payroll-net"><span>صافي المرتب التقديري</span><strong id="payrollNet">0.00</strong><small>جنيه مصري</small></div>
-          <div class="payroll-mini"><div>المستحقات<b id="payrollGross">0.00</b></div><div>الخصومات<b id="payrollDeductions">0.00</b></div></div>
-          <div class="payroll-card"><h3>أيام الشهر</h3><div class="payroll-days"><div><b id="payrollPresent">0</b>حضور</div><div class="absent"><b id="payrollAbsent">0</b>غياب</div><div><b id="payrollSick">0</b>مرضي</div></div><p id="payrollDaysNote" class="payroll-note"></p></div>
-          <div class="payroll-card"><h3>المستحقات <b id="payrollGrossDetail">0.00</b></h3><div class="payroll-line">الراتب الأساسي<b id="payrollBase">0.00</b></div><div class="payroll-line">مستحقات إضافية<b id="payrollExtra">0.00</b></div><div class="payroll-line">الحوافز<b id="payrollBonus">0.00</b></div></div>
-          <div class="payroll-card"><h3>الخصومات <b id="payrollDeductionDetail" class="red">0.00</b></h3><div class="payroll-line">خصم الغياب<b id="payrollAbsenceMoney" class="red">0.00</b></div><div class="payroll-line">خصم المرضي<b id="payrollSickMoney" class="red">0.00</b></div><div class="payroll-line">خصومات أخرى<b id="payrollOtherDeductions" class="red">0.00</b></div></div>
-          
-          <div class="payroll-card"><h3>بياناتي</h3><div class="payroll-line">اسم الموظف<b id="payrollEmployeeName">—</b></div><div class="payroll-line">كود الموظف<b id="payrollEmployeeCode">—</b></div><p class="payroll-note">الأرقام تقديرية وفق إعدادات الإدارة وسجلات النظام وليست كشف راتب معتمداً.</p></div>
-        </section>
+
+        <!-- القسم 3: بوابة الرواتب والخدمات الذاتية للموظف -->
+        <section id="employeeSalarySection" class="hidden">
+          <div class="pay-portal">
+            <!-- شاشة ملخص الراتب الرئيسية -->
+            <div id="payViewMain">
+              <div class="pay-top-banner">
+                <div class="pay-top-right">
+                  <div class="pay-logo-badge">بوابة<br>الرواتب</div>
+                  <div>
+                    <div class="pay-emp-name" id="payTopName">—</div>
+                    <div class="pay-emp-sub" id="payTopMeta">—</div>
+                  </div>
+                </div>
+                <button type="button" class="pay-logout-pill" onclick="logoutEmployee()">خروج</button>
+              </div>
+
+              <div class="pay-body">
+                <div class="pay-white-card">
+                  <div class="pay-period-row">
+                    <span class="pay-period-text" id="payPeriodLabel">من 1 إلى 30</span>
+                    <input id="payrollMonth" type="month" class="pay-month-picker" aria-label="اختيار الشهر" />
+                  </div>
+                  <div class="pay-net-box">
+                    <div class="pay-net-label">صافي المرتب</div>
+                    <div>
+                      <span class="pay-net-val" id="payrollNet">0.00</span>
+                      <span class="pay-net-curr">جنيه</span>
+                    </div>
+                  </div>
+                  <div class="pay-split-2">
+                    <div>
+                      <span>الخصومات</span>
+                      <b class="txt-red" id="payrollDeductions">0.00</b>
+                    </div>
+                    <div>
+                      <span>المستحقات</span>
+                      <b id="payrollGross">0.00</b>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- أزرار الخدمات الذاتية (الكارنيه الطبي + بياناتي فقط بدون كلمة مرور) -->
+                <div class="pay-quick-grid">
+                  <button type="button" class="pay-quick-btn" onclick="openPaySubView('payViewMedical')">
+                    <svg class="line-icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2"/><path d="M14 10h4M14 14h4"/></svg>
+                    <span>الكارنيه الطبي</span>
+                  </button>
+                  <button type="button" class="pay-quick-btn" onclick="openPaySubView('payViewProfile')">
+                    <svg class="line-icon" viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>
+                    <span>بياناتي</span>
+                  </button>
+                </div>
+
+                <!-- أيام الشهر -->
+                <div class="pay-white-card">
+                  <div class="pay-sec-title"><span>أيام الشهر</span></div>
+                  <div class="pay-days-grid">
+                    <div class="pay-day-tile"><b id="payrollSick">0</b><span>مرضي</span></div>
+                    <div class="pay-day-tile is-absent"><b id="payrollAbsent">0</b><span>غياب</span></div>
+                    <div class="pay-day-tile"><b id="payrollPresent">0</b><span>حضور</span></div>
+                  </div>
+                </div>
+
+                <!-- المستحقات -->
+                <div class="pay-white-card">
+                  <div class="pay-sec-title">
+                    <span>المستحقات</span>
+                    <b id="payrollGrossDetail" style="direction:ltr;">0.00</b>
+                  </div>
+                  <div class="pay-row"><span>الراتب الأساسي</span><b id="payrollBase">0.00</b></div>
+                  <div class="pay-row"><span>مستحقات أخرى 1</span><b id="payrollExtra">0.00</b></div>
+                  <div class="pay-row"><span id="payrollBonusLabel">قيمة الحافز</span><b id="payrollBonus">0.00</b></div>
+                </div>
+
+                <!-- الخصومات -->
+                <div class="pay-white-card">
+                  <div class="pay-sec-title">
+                    <span>الخصومات</span>
+                    <b class="txt-red" id="payrollDeductionDetail" style="direction:ltr;">0.00</b>
+                  </div>
+                  <div class="pay-row"><span>قيمة الغياب</span><b class="txt-red" id="payrollAbsenceMoney">0.00</b></div>
+                  <div class="pay-row"><span>قيمة المرضي</span><b class="txt-red" id="payrollSickMoney">0.00</b></div>
+                  <div class="pay-row"><span>خصومات أخرى</span><b class="txt-red" id="payrollOtherDeductions">0.00</b></div>
+                </div>
+
+                <div class="pay-footer-hint">لو محتاج تعرف حاجة عن راتبك أو أي استفسارات، كلّم مشرفك أو الموارد البشرية.</div>
+              </div>
+            </div>
+
+            <!-- شاشة البطاقة الطبية -->
+            <div id="payViewMedical" class="hidden">
+              <div class="pay-sub-header">
+                <div>
+                  <div style="font-weight:700;font-size:1.05rem;color:#111827;">البطاقة الطبية</div>
+                  <div style="font-size:0.8rem;color:#6b7280;" id="medSubMeta">—</div>
+                </div>
+                <button type="button" class="pay-back-btn" onclick="openPaySubView('payViewMain')">→ رجوع للراتب</button>
+              </div>
+              <div style="padding:16px;">
+                <div class="pay-white-card">
+                  <div class="pay-info-banner">دي البطاقة الطبية الخاصة بيك. تقدر تحمّلها، أو تضغط على الصورة ضغطة طويلة وتحفظها.</div>
+                  <img id="medCardImg" class="med-card-preview" alt="البطاقة الطبية" />
+                  <button type="button" class="pay-red-btn" id="btnDownloadMedCard">⬇ تحميل البطاقة</button>
+                  <button type="button" class="pay-outline-btn" id="btnOpenMedCardTab">↗ فتح في نافذة جديدة</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- شاشة بياناتي والمقاسات -->
+            <div id="payViewProfile" class="hidden">
+              <div class="pay-sub-header">
+                <div>
+                  <div style="font-weight:700;font-size:1.05rem;color:#111827;">بيانات مطلوبة</div>
+                  <div style="font-size:0.8rem;color:#6b7280;" id="profSubMeta">—</div>
+                </div>
+                <button type="button" class="pay-back-btn" onclick="openPaySubView('payViewMain')">→ رجوع للراتب</button>
+              </div>
+              <div style="padding:16px;">
+                <div class="pay-white-card">
+                  <div class="pay-info-banner">من فضلك اكتب البيانات دي بدقة، هنحتاجها في تجهيز مستلزماتك.</div>
+                  <div class="pay-light-field">
+                    <label>مقاس التيشرت</label>
+                    <select id="empShirtSize">
+                      <option value="S">S</option>
+                      <option value="M">M</option>
+                      <option value="L">L</option>
+                      <option value="XL">XL</option>
+                      <option value="XXL">XXL</option>
+                      <option value="XXXL">XXXL</option>
+                    </select>
+                  </div>
+                  <div class="pay-light-field">
+                    <label>مقاس الحذاء</label>
+                    <select id="empShoeSize">
+                      <option value="39">39</option>
+                      <option value="40">40</option>
+                      <option value="41">41</option>
+                      <option value="42">42</option>
+                      <option value="43">43</option>
+                      <option value="44">44</option>
+                      <option value="45">45</option>
+                      <option value="46">46</option>
+                    </select>
+                  </div>
+                  <div class="pay-light-field">
+                    <label>رقم التليفون</label>
+                    <input type="tel" id="empPhoneInput" maxlength="11" placeholder="01012345678" />
+                    <small style="color:#6b7280;font-size:0.76rem;">11 رقم، يبدأ بـ 01 — مثال: 01012345678</small>
+                  </div>
+                  <button type="button" class="pay-red-btn" id="btnSaveEmpProfile">حفظ البيانات ✓</button>
+                  <div id="profSaveMsg" class="status-msg ok hidden" style="color:#065f46;">تم حفظ بياناتك بنجاح.</div>
+                </div>
+              </div>
+            </div>
+          </div>
         </section>
       </div>
     </section>
@@ -607,16 +411,16 @@
       <div class="card">
         <div class="card-title">
           <span>لوحة تحكم الإدارة</span>
-          <button id="btnBackToEmployee">العودة لبوابة الموظفين</button>
+          <button id="btnBackToEmployee" type="button">العودة لبوابة الموظفين</button>
         </div>
-
         <div class="tabs">
           <button type="button" class="active" data-tab="tabAttendance">الحضور والصور</button>
           <button type="button" data-tab="tabEmployees">الموظفون والأكواد</button>
-          <button type="button" data-tab="tabSettings">المقر والأمان والسحابة</button>
+          <button type="button" data-tab="tabPayrollAdmin">بوابة الرواتب والملفات</button>
+          <button type="button" data-tab="tabSettings">المقر والسحابة</button>
         </div>
 
-        <!-- تبويب الحضور -->
+        <!-- تبويب 1: الحضور -->
         <div id="tabAttendance">
           <div style="margin-bottom:18px;">
             <div class="card-title">
@@ -625,7 +429,6 @@
             </div>
             <div id="onDutyGrid" class="on-duty-grid"></div>
           </div>
-
           <div class="grid-2" style="margin-bottom:14px;">
             <div class="field" style="margin-bottom:0;">
               <label>تصفية حسب حالة الاعتماد</label>
@@ -638,65 +441,130 @@
             </div>
             <div class="field" style="margin-bottom:0;display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;">
               <button type="button" class="primary" id="btnExportCsv">تصدير Excel (CSV)</button>
-              <button type="button" id="btnExportJson">نسخة احتياطية JSON</button>
+              <button type="button" id="btnExportJson">نسخة JSON</button>
               <label style="margin:0;">
-                <span class="pill" style="display:inline-block;cursor:pointer;">استعادة JSON</span>
+                <span class="pill" style="cursor:pointer;">استعادة JSON</span>
                 <input type="file" id="importJsonInput" accept="application/json" class="hidden" />
               </label>
             </div>
           </div>
-
           <div class="table-wrap">
             <table>
               <thead>
-                <tr>
-                  <th>الصورة</th>
-                  <th>الموظف</th>
-                  <th>الكود</th>
-                  <th>النوع</th>
-                  <th>الوقت</th>
-                  <th>التطابق</th>
-                  <th>الموقع</th>
-                  <th>الاعتماد</th>
-                  <th>إجراء</th>
-                </tr>
+                <tr><th>الصورة</th><th>الموظف</th><th>الكود</th><th>النوع</th><th>الوقت</th><th>التطابق</th><th>الموقع</th><th>الاعتماد</th><th>إجراء</th></tr>
               </thead>
               <tbody id="adminLogsBody"></tbody>
             </table>
           </div>
         </div>
 
-        <!-- تبويب الموظفين -->
+        <!-- تبويب 2: الموظفون والأكواد (توليد تلقائي + بطاقات نظيفة للموبايل) -->
         <div id="tabEmployees" class="hidden">
-          <div class="grid-2" style="margin-bottom:16px;">
-            <div class="field">
-              <label>اسم الموظف</label>
-              <input type="text" id="newEmpName" placeholder="مثال: أحمد محمود" />
+          <div class="grid-2" style="margin-bottom:12px;">
+            <div class="field" style="margin-bottom:0;">
+              <label>اسم العامل الكامل</label>
+              <input type="text" id="newEmpName" placeholder="مثال: ابراهيم فتحى ابراهيم حسن" />
             </div>
-            <div class="field">
-              <label>الكود الخاص (اختياري — يُولّد تلقائياً إذا تُرك فارغاً)</label>
-              <input type="text" id="newEmpPin" inputmode="numeric" maxlength="8" placeholder="مثال: 2045" />
+            <div class="field" style="margin-bottom:0;">
+              <label>المسمى الوظيفي</label>
+              <input type="text" id="newEmpRole" placeholder="مثال: مساعد مشغل" />
             </div>
           </div>
-          <button type="button" class="primary" id="btnAddEmployee" style="margin-bottom:18px;">إضافة موظف وتوليد كود</button>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:18px;">
+            <button type="button" class="primary" id="btnAddEmployee">إضافة عامل وتوليد كود تلقائي</button>
+            <span style="font-size:0.82rem;color:var(--muted);">يتم توليد كود رقمي فريد تلقائياً لكل عامل بدون كلمة مرور</span>
+          </div>
+          <div id="newEmpCodeBanner" class="status-msg ok hidden" style="margin-bottom:14px;"></div>
+
+          <div id="employeesCardsList" class="emp-cards-grid"></div>
+        </div>
+
+        <!-- تبويب 3: إدارة بوابة الرواتب والكارنيهات الطبية -->
+        <div id="tabPayrollAdmin" class="hidden">
+          <div class="card" style="background:var(--surface-2);margin-bottom:16px;">
+            <div class="card-title"><span>إعداد راتب وكارنيه موظف</span></div>
+            <div class="grid-2">
+              <div class="field">
+                <label>اختر الموظف</label>
+                <select id="admPayEmpSelect"></select>
+              </div>
+              <div class="field">
+                <label>المسمى الوظيفي</label>
+                <input type="text" id="admPayRole" placeholder="مساعد مشغل" />
+              </div>
+              <div class="field">
+                <label>الراتب الأساسي (جنيه)</label>
+                <input type="number" step="0.01" id="admPayBase" placeholder="6796.71" />
+              </div>
+              <div class="field">
+                <label>مستحقات أخرى 1 (جنيه)</label>
+                <input type="number" step="0.01" id="admPayExtra" placeholder="503.00" />
+              </div>
+              <div class="field">
+                <label>قيمة الحافز (جنيه)</label>
+                <input type="number" step="0.01" id="admPayBonus" placeholder="760.56" />
+              </div>
+              <div class="field">
+                <label>نسبة الحافز للعرض (%)</label>
+                <input type="text" id="admPayBonusPct" placeholder="1.08" />
+              </div>
+              <div class="field">
+                <label>طريقة احتساب أيام الحضور والغياب</label>
+                <select id="admPayMode">
+                  <option value="manual">إدخال يدوي للأيام والمبالغ (مطابق لكشف الشركة)</option>
+                  <option value="auto">حساب تلقائي من سجل بصمة الوجه</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>أيام العمل الشهرية (للحساب التلقائي)</label>
+                <input type="number" id="admPayWorkDays" value="26" />
+              </div>
+              <div class="field">
+                <label>أيام الحضور (يدوي)</label>
+                <input type="number" id="admPayPresentDays" value="0" />
+              </div>
+              <div class="field">
+                <label>أيام الغياب (يدوي)</label>
+                <input type="number" id="admPayAbsentDays" value="0" />
+              </div>
+              <div class="field">
+                <label>أيام المرضي (يدوي)</label>
+                <input type="number" id="admPaySickDays" value="0" />
+              </div>
+              <div class="field">
+                <label>قيمة خصم الغياب (جنيه)</label>
+                <input type="number" step="0.01" id="admPayAbsenceMoney" value="0" />
+              </div>
+              <div class="field">
+                <label>قيمة خصم المرضي (جنيه)</label>
+                <input type="number" step="0.01" id="admPaySickMoney" value="0" />
+              </div>
+              <div class="field">
+                <label>خصومات أخرى (جنيه)</label>
+                <input type="number" step="0.01" id="admPayOtherDed" value="0" />
+              </div>
+            </div>
+            <div class="field">
+              <label>رفع صورة الكارنيه الطبي للموظف (JPG/PNG)</label>
+              <input type="file" id="admMedCardFile" accept="image/*" />
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;">
+              <button type="button" class="success" id="btnSaveAdminPayroll">حفظ بيانات الراتب والكارنيه</button>
+              <button type="button" class="primary" id="btnExportPayrollCsv">تصدير كشف الرواتب والمقاسات CSV</button>
+            </div>
+          </div>
 
           <div class="table-wrap">
             <table>
               <thead>
-                <tr>
-                  <th>البصمة المرجعية</th>
-                  <th>الاسم</th>
-                  <th>الكود</th>
-                  <th>الحالة</th>
-                  <th>إجراءات</th>
-                </tr>
+                <tr><th>الموظف</th><th>الكود</th><th>الوظيفة</th><th>الأساسي</th><th>المستحقات</th><th>الخصومات</th><th>الصافي</th><th>المقاسات والهاتف</th><th>إجراء</th></tr>
               </thead>
-              <tbody id="employeesTableBody"></tbody>
+              <tbody id="adminPayrollSummaryBody"></tbody>
             </table>
           </div>
         </div>
 
-        <!-- تبويب الإعدادات -->
+        <!-- تبويب 4: الإعدادات -->
         <div id="tabSettings" class="hidden">
           <div class="grid-2">
             <div class="field">
@@ -716,14 +584,10 @@
               <input type="number" id="setThreshold" min="10" max="99" value="65" />
             </div>
           </div>
-
           <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
             <button type="button" id="btnUseCurrentGps">تحديد إحداثيات موقعي الحالي</button>
-            <label class="pill" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
-              <input type="checkbox" id="setBlockOutside" checked disabled /> منع التسجيل خارج المقر (إجباري)
-            </label>
+            <span class="pill">منع التسجيل خارج المقر (إجباري)</span>
           </div>
-
           <div class="grid-2">
             <div class="field">
               <label>الرقم السري للوحة الإدارة (PIN)</label>
@@ -734,7 +598,6 @@
               <input type="url" id="setFirebaseUrl" placeholder="https://your-project-default-rtdb.firebaseio.com" />
             </div>
           </div>
-
           <button type="button" class="primary" id="btnSaveSettings">حفظ الإعدادات</button>
         </div>
       </div>
@@ -762,16 +625,10 @@
         <button type="button" id="btnCloseInspect">إغلاق</button>
       </div>
       <div class="compare-box">
-        <div>
-          <label>البصمة المرجعية المعتمدة</label>
-          <img id="inspectRefImg" alt="البصمة المرجعية" />
-        </div>
-        <div>
-          <label>اللقطة الحية وقت التسجيل</label>
-          <img id="inspectLiveImg" alt="اللقطة الحية" />
-        </div>
+        <div><label>البصمة المرجعية المعتمدة</label><img id="inspectRefImg" alt="البصمة المرجعية" /></div>
+        <div><label>اللقطة الحية وقت التسجيل</label><img id="inspectLiveImg" alt="اللقطة الحية" /></div>
       </div>
-      <div id="inspectMeta" style="font-size:0.88rem;color:var(--muted);margin-bottom:12px;"></div>
+      <div id="inspectMeta" style="font-size:0.86rem;color:var(--muted);margin-bottom:12px;"></div>
       <div class="field">
         <label>ملاحظات الإدارة / سبب الرفض</label>
         <textarea id="inspectNote" rows="2" placeholder="اكتب ملاحظة تظهر للموظف..."></textarea>
@@ -784,21 +641,54 @@
   </div>
 
   <canvas id="workCanvas" width="160" height="120" class="hidden"></canvas>
-  <div id="pwaUpdateNote" class="pwa-update-note" role="status" aria-live="polite">
-    <p id="pwaUpdateTitle">يتوفر تحديث جديد للتطبيق.</p>
-    <div id="pwaUpdateProgress" class="pwa-update-progress" aria-live="polite">
-      <span class="pwa-update-spinner" aria-hidden="true"></span>
-      <span id="pwaUpdateStatus">جاري تجهيز التحديث...</span>
-    </div>
-    <button id="btnApplyPwaUpdate" class="pwa-install-btn" type="button">تحديث الآن</button>
-  </div>
-
 
   <script>
-    const STORAGE_KEY = "smart_face_attendance_v1";
+    const STORAGE_KEY = "smart_face_attendance_v3";
+
+    function buildDefaultMedicalSvg(empName, code) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#d97706"/></linearGradient></defs>
+        <rect width="640" height="400" rx="22" fill="url(#g)"/>
+        <rect x="24" y="24" width="592" height="60" rx="12" fill="rgba(255,255,255,0.22)"/>
+        <text x="595" y="62" font-family="Tahoma, sans-serif" font-size="24" font-weight="bold" fill="#7c2d12" text-anchor="end">بطاقة التأمين الطبي — MetLife</text>
+        <text x="595" y="130" font-family="Tahoma, sans-serif" font-size="20" fill="#451a03" text-anchor="end">الاسم: ${empName}</text>
+        <text x="595" y="168" font-family="Tahoma, sans-serif" font-size="20" fill="#451a03" text-anchor="end">الكود الوظيفي: ${code}</text>
+        <text x="595" y="206" font-family="Tahoma, sans-serif" font-size="18" fill="#451a03" text-anchor="end">تاريخ الانتهاء: 14-07-2027 | الدرجة: OR - 1BED</text>
+        <text x="595" y="265" font-family="Tahoma, sans-serif" font-size="16" fill="#7c2d12" text-anchor="end">تغطي خدمات العيادات الخارجية والتحاليل والأشعة بنسبة 75%</text>
+        <text x="595" y="295" font-family="Tahoma, sans-serif" font-size="16" fill="#7c2d12" text-anchor="end">تغطي أدوية العيادات الخارجية بنسبة 70% لدى الشبكة الطبية المعتمدة</text>
+      </svg>`;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+
+    const demoEmployee = {
+      id: "emp_demo_40669",
+      name: "ابراهيم فتحى ابراهيم حسن",
+      pin: "40669",
+      role: "مساعد مشغل",
+      phone: "01113697278",
+      shirtSize: "XXL",
+      shoeSize: "44",
+      faceRef: null,
+      active: true,
+      medicalCardImg: "",
+      payroll: {
+        mode: "manual",
+        base: 6796.71,
+        extra: 503.00,
+        bonus: 760.56,
+        bonusPct: "1.08",
+        workDays: 26,
+        presentDays: 2,
+        absentDays: 19,
+        sickDays: 6,
+        absenceMoney: 4782.87,
+        sickMoney: 377.59,
+        other: 0
+      }
+    };
 
     const defaultState = {
-      employees: [],
+      employees: [demoEmployee],
       logs: [],
       settings: {
         lat: null,
@@ -822,21 +712,29 @@
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(defaultState);
+        if (!raw) return JSON.parse(JSON.stringify(defaultState));
         const parsed = JSON.parse(raw);
         return {
-          employees: Array.isArray(parsed.employees) ? parsed.employees : [],
+          employees: Array.isArray(parsed.employees) && parsed.employees.length ? parsed.employees : JSON.parse(JSON.stringify(defaultState.employees)),
           logs: Array.isArray(parsed.logs) ? parsed.logs : [],
           settings: { ...defaultState.settings, ...(parsed.settings || {}) }
         };
       } catch {
-        return structuredClone(defaultState);
+        return JSON.parse(JSON.stringify(defaultState));
       }
     }
 
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       syncFirebaseIfConfigured();
+    }
+
+    function generateUniquePin() {
+      let pin;
+      do {
+        pin = String(Math.floor(10000 + Math.random() * 90000));
+      } while (state.employees.some((e) => String(e.pin) === pin));
+      return pin;
     }
 
     let firebaseSyncBusy = false;
@@ -854,11 +752,10 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ updatedAt: Date.now(), logs: state.logs, employees: state.employees })
         });
-        if (!response.ok) throw new Error(`Firebase HTTP ${response.status}`);
+        if (!response.ok) throw new Error("HTTP " + response.status);
         pill.textContent = "تمت المزامنة";
-      } catch (error) {
-        pill.textContent = "فشل ربط السحابة";
-        console.warn("Firebase write failed:", error);
+      } catch {
+        pill.textContent = "تخزين محلي";
       } finally {
         firebaseSyncBusy = false;
       }
@@ -869,37 +766,30 @@
       const pill = document.getElementById("syncPill");
       if (!baseUrl) return;
       try {
-        pill.textContent = "جاري تحميل الموظفين...";
+        pill.textContent = "جاري المزامنة...";
         const response = await fetch(`${baseUrl}/attendance_system.json`, { cache: "no-store" });
-        if (!response.ok) throw new Error(`Firebase HTTP ${response.status}`);
+        if (!response.ok) throw new Error("HTTP " + response.status);
         const remote = await response.json();
-        if (remote && Array.isArray(remote.employees)) {
-          const byId = new Map(remote.employees.map(emp => [String(emp.id), emp]));
-          state.employees.forEach(emp => byId.set(String(emp.id), emp));
+        if (remote && Array.isArray(remote.employees) && remote.employees.length) {
+          const byId = new Map(remote.employees.map((emp) => [String(emp.id), emp]));
+          state.employees.forEach((emp) => byId.set(String(emp.id), emp));
           state.employees = [...byId.values()];
-          const logById = new Map((Array.isArray(remote.logs) ? remote.logs : []).map(log => [String(log.id), log]));
-          state.logs.forEach(log => logById.set(String(log.id), log));
+          const logById = new Map((Array.isArray(remote.logs) ? remote.logs : []).map((log) => [String(log.id), log]));
+          state.logs.forEach((log) => logById.set(String(log.id), log));
           state.logs = [...logById.values()];
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          renderEmployeesTable();
+          renderEmployeesCards();
           renderAdminPanel();
           refreshPinScreenState();
-          await syncFirebaseIfConfigured();
-          pill.textContent = "تم تحميل ومزامنة بيانات الموظفين";
-        } else {
-          pill.textContent = "السحابة جاهزة — لا توجد بيانات";
-          await syncFirebaseIfConfigured();
         }
-      } catch (error) {
-        pill.textContent = "تعذر تحميل الموظفين";
-        console.warn("Firebase read failed:", error);
-        showFeedback("pinFeedback", "تعذر تحميل أكواد الموظفين من السحابة. راجع صلاحيات Firebase والاتصال بالإنترنت.", "err");
+        pill.textContent = "متصل بالسحابة";
+      } catch {
+        pill.textContent = "تخزين محلي";
       }
     }
 
     function updateClock() {
-      const now = new Date();
-      document.getElementById("liveClock").textContent = now.toLocaleTimeString("ar-EG");
+      document.getElementById("liveClock").textContent = new Date().toLocaleTimeString("ar-EG");
     }
 
     function haversineMeters(lat1, lon1, lat2, lon2) {
@@ -907,22 +797,50 @@
       const toRad = (deg) => (deg * Math.PI) / 180;
       const dLat = toRad(lat2 - lat1);
       const dLon = toRad(lon2 - lon1);
-      const a =
-        Math.sin(dLat / 2) ** 2 +
-        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
       return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
     }
 
-    function distanceFromWork(coords) { if (state.settings.lat == null || state.settings.lng == null) return null; return haversineMeters(coords.lat, coords.lng, Number(state.settings.lat), Number(state.settings.lng)); }
+    function distanceFromWork(coords) {
+      if (state.settings.lat == null || state.settings.lng == null) return null;
+      return haversineMeters(coords.lat, coords.lng, Number(state.settings.lat), Number(state.settings.lng));
+    }
+
     function paintGpsStatus(coords, distance) {
       const el = document.getElementById("gpsStatus");
-      if (!coords) { el.textContent = "تعذر تحديد الموقع — فعّل GPS واسمح للتطبيق بالوصول للموقع"; el.style.color = "var(--danger)"; return; }
-      if (distance == null) { el.textContent = "تم تحديد موقعك، لكن إحداثيات مقر العمل غير مضبوطة"; el.style.color = "var(--warning)"; return; }
+      if (!coords) {
+        el.textContent = "تعذر تحديد الموقع — فعّل GPS واسمح للتطبيق بالوصول للموقع";
+        el.style.color = "var(--danger)";
+        return;
+      }
+      if (distance == null) {
+        el.textContent = "تم تحديد موقعك، لكن إحداثيات مقر العمل غير مضبوطة";
+        el.style.color = "var(--warning)";
+        return;
+      }
       const inside = distance <= Number(state.settings.radius || 250);
-      el.textContent = (inside ? "أنت داخل المقر ✓" : "أنت خارج المقر ✕") + " — المسافة " + distance + " متر (دقة GPS ±" + coords.accuracy + "م)"; el.style.color = inside ? "var(--success)" : "var(--danger)";
+      el.textContent = (inside ? "أنت داخل المقر ✓" : "أنت خارج المقر ✕") + " — المسافة " + distance + " متر";
+      el.style.color = inside ? "var(--success)" : "var(--danger)";
     }
-    function getFreshPosition() { return new Promise((resolve, reject) => { if (!navigator.geolocation) return reject(new Error("GPS_UNAVAILABLE")); navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }); }); }
-    async function checkGps() { try { const pos = await getFreshPosition(); currentCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: Math.round(pos.coords.accuracy || 0), capturedAt: Date.now() }; paintGpsStatus(currentCoords, distanceFromWork(currentCoords)); } catch { currentCoords = null; paintGpsStatus(null, null); } }
+
+    function getFreshPosition() {
+      return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) return reject(new Error("GPS_UNAVAILABLE"));
+        navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+      });
+    }
+
+    async function checkGps() {
+      try {
+        const pos = await getFreshPosition();
+        currentCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: Math.round(pos.coords.accuracy || 0) };
+        paintGpsStatus(currentCoords, distanceFromWork(currentCoords));
+      } catch {
+        currentCoords = null;
+        paintGpsStatus(null, null);
+      }
+    }
+
     function computeImageSimilarity(img1Src, img2Src) {
       return new Promise((resolve) => {
         const i1 = new Image();
@@ -942,15 +860,13 @@
           const d1 = ctx1.getImageData(0, 0, 32, 32).data;
           const d2 = ctx2.getImageData(0, 0, 32, 32).data;
           let diffSum = 0;
-          const pixels = 32 * 32;
           for (let i = 0; i < d1.length; i += 4) {
             const g1 = 0.299 * d1[i] + 0.587 * d1[i + 1] + 0.114 * d1[i + 2];
             const g2 = 0.299 * d2[i] + 0.587 * d2[i + 1] + 0.114 * d2[i + 2];
             diffSum += Math.abs(g1 - g2);
           }
-          const avgDiff = diffSum / pixels;
-          const score = Math.max(0, Math.min(99, Math.round(100 - (avgDiff / 255) * 140)));
-          resolve(score);
+          const avgDiff = diffSum / (32 * 32);
+          resolve(Math.max(0, Math.min(99, Math.round(100 - (avgDiff / 255) * 140))));
         };
         i1.onload = i2.onload = onLoad;
         i1.src = img1Src;
@@ -966,21 +882,14 @@
     }
 
     function refreshPinScreenState() {
-      const notice = document.getElementById("noEmployeesNotice");
-      if (state.employees.length === 0) {
-        notice.classList.remove("hidden");
-      } else {
-        notice.classList.add("hidden");
-      }
+      document.getElementById("noEmployeesNotice").classList.toggle("hidden", state.employees.length > 0);
     }
 
-    // لوحة أرقام الموظف
+    // لوحة أرقام الموظف (الدخول بالكود فقط)
     document.querySelectorAll("[data-digit]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const inp = document.getElementById("pinInput");
-        if (inp.value.length < 8) {
-          inp.value += btn.dataset.digit;
-        }
+        if (inp.value.length < 8) inp.value += btn.dataset.digit;
       });
     });
 
@@ -995,7 +904,7 @@
         showFeedback("pinFeedback", "يرجى إدخال الكود الخاص بك أولاً.", "err");
         return;
       }
-      const emp = state.employees.find((e) => e.pin === pin);
+      const emp = state.employees.find((e) => String(e.pin) === pin);
       if (!emp) {
         showFeedback("pinFeedback", "الكود غير صحيح أو غير مسجل.", "err");
         return;
@@ -1008,14 +917,22 @@
     });
 
     function showEmployeeSection(section) {
-      const ids = {checkin:"", attendance:"employeeAttendanceSection", salary:"employeeSalarySection"};
+      document.getElementById("employeeCheckinSection").classList.toggle("hidden", section !== "checkin");
       document.getElementById("employeeAttendanceSection").classList.toggle("hidden", section !== "attendance");
       document.getElementById("employeeSalarySection").classList.toggle("hidden", section !== "salary");
-      document.querySelectorAll("[data-emp-section]").forEach(btn => btn.classList.toggle("active", btn.dataset.empSection === section));
+      document.querySelectorAll("[data-emp-section]").forEach((btn) => btn.classList.toggle("active", btn.dataset.empSection === section));
+      if (section === "checkin") startCamera();
+      else stopCamera();
       if (section === "attendance") renderEmployeeHistory();
-      if (section === "salary") renderEmployeePayroll();
+      if (section === "salary") {
+        openPaySubView("payViewMain");
+        renderEmployeePayroll();
+      }
     }
-    document.querySelectorAll("[data-emp-section]").forEach(btn => btn.addEventListener("click", () => showEmployeeSection(btn.dataset.empSection)));
+
+    document.querySelectorAll("[data-emp-section]").forEach((btn) => {
+      btn.addEventListener("click", () => showEmployeeSection(btn.dataset.empSection));
+    });
 
     function openEmployeeWorkscreen(emp) {
       currentEmployee = emp;
@@ -1025,43 +942,40 @@
       if (faceValid) currentSimilarity = Number(emp.faceVerifiedSimilarity || 100);
       document.getElementById("pinCard").classList.add("hidden");
       document.getElementById("employeeWorkCard").classList.remove("hidden");
-      showEmployeeSection("checkin");
       document.getElementById("empNameTitle").textContent = `${emp.name} (كود: ${emp.pin})`;
       document.getElementById("empMetaTitle").textContent = !emp.faceRef
         ? "أول تسجيل دخول — التقط صورة لتسجيل بصمتك المرجعية"
         : faceValid
-          ? "اعتماد البصمة ساري حتى " + new Date(emp.faceVerifiedUntil).toLocaleTimeString("ar-EG")
-          : "انتهت صلاحية اعتماد البصمة — يلزم تحقق جديد مرة واحدة";
-
+        ? "اعتماد البصمة ساري حتى " + new Date(emp.faceVerifiedUntil).toLocaleTimeString("ar-EG")
+        : "التقط صورة تحقق لتفعيل الحضور والانصراف";
       document.getElementById("capturedPreview").classList.add("hidden");
       document.getElementById("videoEl").classList.remove("hidden");
       document.getElementById("btnCheckIn").disabled = !faceValid;
       document.getElementById("btnCheckOut").disabled = !faceValid;
       document.getElementById("workFeedback").classList.add("hidden");
-      if (faceValid) showFeedback("workFeedback", "اعتماد البصمة ساري لمدة تصل إلى 24 ساعة. سيتم تجديده تلقائياً مع كل حضور أو انصراف جديد.", "ok");
-      renderEmployeeHistory();
-      renderEmployeePayroll();
-      startCamera();
+      showEmployeeSection("checkin");
     }
+
+    window.logoutEmployee = () => {
+      stopCamera();
+      currentEmployee = null;
+      document.getElementById("pinInput").value = "";
+      document.getElementById("employeeWorkCard").classList.add("hidden");
+      document.getElementById("pinCard").classList.remove("hidden");
+      refreshPinScreenState();
+    };
+    document.getElementById("btnEmpLogout").addEventListener("click", window.logoutEmployee);
 
     async function startCamera() {
       stopCamera();
       try {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          showFeedback("workFeedback", "الكاميرا غير مدعومة في هذا المتصفح؛ يمكنك استخدام زر رفع صورة بديلة.", "warn");
-          return;
-        }
-        videoStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "user" },
-          audio: false
-        });
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+        videoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
         const video = document.getElementById("videoEl");
         video.srcObject = videoStream;
         video.classList.remove("hidden");
         document.getElementById("capturedPreview").classList.add("hidden");
-      } catch {
-        showFeedback("workFeedback", "تعذر فتح الكاميرا (تحقق من صلاحية الكاميرا أو استخدم رفع صورة بديلة).", "warn");
-      }
+      } catch {}
     }
 
     function stopCamera() {
@@ -1072,7 +986,6 @@
     }
 
     document.getElementById("btnStartCam").addEventListener("click", startCamera);
-
     document.getElementById("btnSnapFace").addEventListener("click", async () => {
       const video = document.getElementById("videoEl");
       if (!video.srcObject) {
@@ -1080,19 +993,15 @@
         return;
       }
       const canvas = document.getElementById("workCanvas");
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
-      await handleCapturedImage(dataUrl);
+      canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+      await handleCapturedImage(canvas.toDataURL("image/jpeg", 0.78));
     });
 
     document.getElementById("fallbackFileInput").addEventListener("change", (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = async () => {
-        await handleCapturedImage(reader.result);
-      };
+      reader.onload = async () => await handleCapturedImage(reader.result);
       reader.readAsDataURL(file);
       e.target.value = "";
     });
@@ -1103,7 +1012,6 @@
       prev.src = dataUrl;
       prev.classList.remove("hidden");
       document.getElementById("videoEl").classList.add("hidden");
-
       const empIdx = state.employees.findIndex((x) => x.id === currentEmployee.id);
       if (empIdx === -1) return;
 
@@ -1113,7 +1021,7 @@
         currentSimilarity = 100;
         saveState();
         document.getElementById("empMetaTitle").textContent = "تم حفظ بصمتك المرجعية بنجاح";
-        showFeedback("workFeedback", "تم حفظ الصورة المرجعية. التقط صورة جديدة للتحقق من الوجه قبل تسجيل الحضور أو الانصراف.", "ok");
+        showFeedback("workFeedback", "تم حفظ الصورة المرجعية. التقط صورة جديدة للتحقق من الوجه قبل تسجيل الحضور.", "ok");
         document.getElementById("btnCheckIn").disabled = true;
         document.getElementById("btnCheckOut").disabled = true;
         return;
@@ -1123,19 +1031,18 @@
       currentSimilarity = sim;
       const minSim = Number(state.settings.threshold || 65);
       if (sim < minSim) {
-        showFeedback("workFeedback", `نسبة التطابق (${sim}%) أقل من الحد المطلوب (${minSim}%). أعد المحاولة في إضاءة واضحة.`, "err");
+        showFeedback("workFeedback", `نسبة التطابق (${sim}%) أقل من الحد المطلوب (${minSim}%).`, "err");
         document.getElementById("btnCheckIn").disabled = true;
         document.getElementById("btnCheckOut").disabled = true;
       } else {
         const verifiedAt = Date.now();
-        const verifiedEmployee = state.employees[empIdx];
-        verifiedEmployee.faceVerifiedAt = verifiedAt;
-        verifiedEmployee.faceVerifiedUntil = verifiedAt + 24 * 60 * 60 * 1000;
-        verifiedEmployee.faceVerifiedSimilarity = sim;
-        currentEmployee = verifiedEmployee;
+        state.employees[empIdx].faceVerifiedAt = verifiedAt;
+        state.employees[empIdx].faceVerifiedUntil = verifiedAt + 24 * 60 * 60 * 1000;
+        state.employees[empIdx].faceVerifiedSimilarity = sim;
+        currentEmployee = state.employees[empIdx];
         saveState();
         document.getElementById("empMetaTitle").textContent = "اعتماد البصمة ساري لمدة 24 ساعة";
-        showFeedback("workFeedback", `تم التحقق من البصمة (${sim}%). لن تحتاج لإعادتها يومياً؛ الصلاحية 24 ساعة وتتجدد مع كل حضور أو انصراف.`, "ok");
+        showFeedback("workFeedback", `تم التحقق من البصمة (${sim}%). يمكنك تسجيل الحضور أو الانصراف الآن.`, "ok");
         document.getElementById("btnCheckIn").disabled = false;
         document.getElementById("btnCheckOut").disabled = false;
       }
@@ -1143,97 +1050,247 @@
 
     async function recordAttendance(type) {
       if (!currentEmployee) return;
-      const minSim = Number(state.settings.threshold || 65);
-      if (!currentEmployee.faceRef || !currentEmployee.faceVerifiedUntil || Number(currentEmployee.faceVerifiedUntil) <= Date.now() || currentSimilarity == null || currentSimilarity < minSim) {
-        document.getElementById("btnCheckIn").disabled = true;
-        document.getElementById("btnCheckOut").disabled = true;
-        showFeedback("workFeedback", "انتهت صلاحية اعتماد البصمة (24 ساعة). التقط صورة تحقق واحدة لتجديدها.", "err");
-        return;
-      }
-      // Capture a fresh attendance photo automatically; biometric approval itself remains valid for 24h.
       if (!currentCaptureDataUrl) {
         const video = document.getElementById("videoEl");
         if (!video.srcObject || !video.videoWidth) {
-          showFeedback("workFeedback", "شغّل الكاميرا أولاً لالتقاط صورة إثبات الحضور أو الانصراف.", "warn");
+          showFeedback("workFeedback", "شغّل الكاميرا أولاً لالتقاط صورة إثبات الحضور.", "warn");
           return;
         }
         const canvas = document.getElementById("workCanvas");
         canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
         currentCaptureDataUrl = canvas.toDataURL("image/jpeg", 0.78);
       }
-      if (state.settings.lat == null || state.settings.lng == null) { showFeedback("workFeedback", "لا يمكن التسجيل: الإدارة لم تضبط إحداثيات مقر العمل بعد.", "err"); return; }
-      let pos; try { showFeedback("workFeedback", "جارٍ التحقق من موقعك الحالي قبل التسجيل...", "warn"); pos = await getFreshPosition(); } catch { currentCoords = null; paintGpsStatus(null, null); showFeedback("workFeedback", "تعذر تحديد موقعك الآن. فعّل GPS واسمح بالصلاحية، ثم أعد المحاولة.", "err"); return; }
-      currentCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: Math.round(pos.coords.accuracy || 0), capturedAt: Date.now() };
-      const dist = distanceFromWork(currentCoords); paintGpsStatus(currentCoords, dist);
-      if (dist == null || dist > Number(state.settings.radius || 250)) { showFeedback("workFeedback", "أنت خارج نطاق المقر (" + (dist == null ? "الموقع غير مضبوط" : dist + " متر") + "). تم منع التسجيل.", "err"); return; }
-      const locText = currentCoords.lat.toFixed(6) + ", " + currentCoords.lng.toFixed(6) + " — داخل المقر، على بعد " + dist + "م، دقة GPS ±" + currentCoords.accuracy + "م";
-      const entry = { id: "log_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6), empId: currentEmployee.id, empName: currentEmployee.name, pin: currentEmployee.pin, type, timestamp: new Date().toISOString(), similarity: currentSimilarity, distanceMeters: dist, insideWorkSite: true, gpsAccuracy: currentCoords.accuracy, location: locText, photo: currentCaptureDataUrl, approval: "pending", adminNote: "" };
-      state.logs.unshift(entry);
-      const renewedAt = Date.now();
-      const savedEmp = state.employees.find(e => e.id === currentEmployee.id);
-      if (savedEmp) {
-        savedEmp.faceVerifiedAt = renewedAt;
-        savedEmp.faceVerifiedUntil = renewedAt + 24 * 60 * 60 * 1000;
-        savedEmp.faceVerifiedSimilarity = currentSimilarity;
-        currentEmployee = savedEmp;
+      if (state.settings.lat == null || state.settings.lng == null) {
+        showFeedback("workFeedback", "لا يمكن التسجيل: الإدارة لم تضبط إحداثيات مقر العمل بعد.", "err");
+        return;
       }
-      saveState(); currentCaptureDataUrl = null;
-      document.getElementById("btnCheckIn").disabled = false; document.getElementById("btnCheckOut").disabled = false;
-      document.getElementById("empMetaTitle").textContent = "اعتماد البصمة مجدد حتى " + new Date(renewedAt + 24 * 60 * 60 * 1000).toLocaleTimeString("ar-EG");
-      showFeedback("workFeedback", "تم تسجيل " + (type === "in" ? "الحضور" : "الانصراف") + " داخل المقر (المسافة " + dist + "م). تم تجديد اعتماد البصمة لمدة 24 ساعة.", "ok"); renderEmployeeHistory(); renderEmployeePayroll(); startCamera();
+      let pos;
+      try {
+        showFeedback("workFeedback", "جارٍ التحقق من موقعك الحالي...", "warn");
+        pos = await getFreshPosition();
+      } catch {
+        showFeedback("workFeedback", "تعذر تحديد موقعك الآن. فعّل GPS وأعد المحاولة.", "err");
+        return;
+      }
+      currentCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: Math.round(pos.coords.accuracy || 0) };
+      const dist = distanceFromWork(currentCoords);
+      paintGpsStatus(currentCoords, dist);
+      if (dist == null || dist > Number(state.settings.radius || 250)) {
+        showFeedback("workFeedback", `أنت خارج نطاق المقر (${dist} متر). تم منع التسجيل.`, "err");
+        return;
+      }
+      state.logs.unshift({
+        id: "log_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        empId: currentEmployee.id,
+        empName: currentEmployee.name,
+        pin: currentEmployee.pin,
+        type,
+        timestamp: new Date().toISOString(),
+        similarity: currentSimilarity,
+        location: `${currentCoords.lat.toFixed(5)}, ${currentCoords.lng.toFixed(5)} (${dist}م)`,
+        photo: currentCaptureDataUrl,
+        approval: "pending",
+        adminNote: ""
+      });
+      saveState();
+      currentCaptureDataUrl = null;
+      showFeedback("workFeedback", `تم تسجيل ${type === "in" ? "الحضور" : "الانصراف"} بنجاح داخل المقر.`, "ok");
+      renderEmployeeHistory();
+      startCamera();
     }
+
     document.getElementById("btnCheckIn").addEventListener("click", () => recordAttendance("in"));
     document.getElementById("btnCheckOut").addEventListener("click", () => recordAttendance("out"));
-
-    document.getElementById("btnEmpLogout").addEventListener("click", () => {
-      stopCamera();
-      currentEmployee = null;
-      document.getElementById("pinInput").value = "";
-      document.getElementById("employeeWorkCard").classList.add("hidden");
-      document.getElementById("pinCard").classList.remove("hidden");
-      refreshPinScreenState();
-    });
 
     function renderEmployeeHistory() {
       if (!currentEmployee) return;
       const tbody = document.getElementById("empHistoryBody");
       const myLogs = state.logs.filter((l) => l.empId === currentEmployee.id).slice(0, 20);
       if (myLogs.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);">لا توجد سجلات بعد</td></tr>`;
-        return;
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);">لا توجد سجلات حضور بعد</td></tr>`;
+      } else {
+        const badgeMap = {
+          pending: `<span class="badge pending">قيد المراجعة</span>`,
+          approved: `<span class="badge approved">معتمد</span>`,
+          rejected: `<span class="badge rejected">مرفوض</span>`
+        };
+        tbody.innerHTML = myLogs
+          .map((l) => `<tr><td>${l.type === "in" ? "حضور" : "انصراف"}</td><td>${new Date(l.timestamp).toLocaleString("ar-EG")}</td><td>${l.similarity}%</td><td>${l.location}</td><td>${badgeMap[l.approval] || badgeMap.pending}</td><td>${l.adminNote || "-"}</td></tr>`)
+          .join("");
       }
-      tbody.innerHTML = myLogs
-        .map((l) => {
-          const badgeMap = {
-            pending: `<span class="badge pending">قيد المراجعة</span>`,
-            approved: `<span class="badge approved">معتمد</span>`,
-            rejected: `<span class="badge rejected">مرفوض</span>`
-          };
-          return `
-            <tr>
-              <td>${l.type === "in" ? "حضور" : "انصراف"}</td>
-              <td>${new Date(l.timestamp).toLocaleString("ar-EG")}</td>
-              <td>${l.similarity}%</td>
-              <td>${l.location}</td>
-              <td>${badgeMap[l.approval] || badgeMap.pending}</td>
-              <td>${l.adminNote || "-"}</td>
-            </tr>
-          `;
-        })
-        .join("");
+      renderAttendanceCalendar();
     }
 
-    // دخول لوحة الإدارة
+    function renderAttendanceCalendar() {
+      if (!currentEmployee) return;
+      const now = new Date();
+      const y = now.getFullYear(), m = now.getMonth() + 1;
+      const end = new Date(y, m, 0).getDate();
+      const dates = new Set(
+        state.logs
+          .filter((l) => l.empId === currentEmployee.id && l.type === "in")
+          .map((l) => {
+            const d = new Date(l.timestamp);
+            return d.getFullYear() === y && d.getMonth() + 1 === m ? d.getDate() : 0;
+          })
+      );
+      const cells = [];
+      for (let d = 1; d <= end; d++) {
+        const fri = new Date(y, m - 1, d).getDay() === 5;
+        let st = "future";
+        if (fri) st = "off";
+        else if (d < now.getDate()) st = dates.has(d) ? "present" : "absent";
+        else if (d === now.getDate() && dates.has(d)) st = "present";
+        cells.push(`<div class="payroll-day ${st}"><b>${d}</b>${{ present: "حضور", absent: "غياب", off: "إجازة", future: "—" }[st]}</div>`);
+      }
+      document.getElementById("payrollCalendar").innerHTML = cells.join("");
+    }
+
+    // بوابة الرواتب والخدمات الذاتية للموظف
+    function maskPhone(phone) {
+      const s = String(phone || "").trim();
+      if (s.length < 7) return s || "بدون هاتف";
+      return s.slice(0, 4) + "xxxxxxx" + s.slice(-3);
+    }
+
+    window.openPaySubView = (viewId) => {
+      ["payViewMain", "payViewMedical", "payViewProfile"].forEach((id) => {
+        document.getElementById(id).classList.toggle("hidden", id !== viewId);
+      });
+      if (!currentEmployee) return;
+      const emp = state.employees.find((x) => x.id === currentEmployee.id) || currentEmployee;
+      if (viewId === "payViewMedical") {
+        document.getElementById("medSubMeta").textContent = `${emp.name} — كود ${emp.pin}`;
+        const cardUrl = emp.medicalCardImg || buildDefaultMedicalSvg(emp.name, emp.pin);
+        document.getElementById("medCardImg").src = cardUrl;
+      } else if (viewId === "payViewProfile") {
+        document.getElementById("profSubMeta").textContent = `${emp.name} — كود ${emp.pin}`;
+        document.getElementById("empShirtSize").value = emp.shirtSize || "XL";
+        document.getElementById("empShoeSize").value = emp.shoeSize || "43";
+        document.getElementById("empPhoneInput").value = emp.phone || "";
+        document.getElementById("profSaveMsg").classList.add("hidden");
+      }
+    };
+
+    document.getElementById("btnDownloadMedCard").addEventListener("click", () => {
+      const src = document.getElementById("medCardImg").src;
+      const a = document.createElement("a");
+      a.href = src;
+      a.download = `medical_card_${currentEmployee?.pin || "emp"}.png`;
+      a.click();
+    });
+
+    document.getElementById("btnOpenMedCardTab").addEventListener("click", () => {
+      const src = document.getElementById("medCardImg").src;
+      const w = window.open("");
+      if (w) w.document.write(`<img src="${src}" style="max-width:100%;height:auto;" />`);
+    });
+
+    document.getElementById("btnSaveEmpProfile").addEventListener("click", () => {
+      if (!currentEmployee) return;
+      const phone = document.getElementById("empPhoneInput").value.trim();
+      if (phone && !/^01\d{9}$/.test(phone)) {
+        alert("يرجى إدخال رقم هاتف صحيح مكون من 11 رقم ويبدأ بـ 01");
+        return;
+      }
+      const emp = state.employees.find((x) => x.id === currentEmployee.id);
+      if (!emp) return;
+      emp.shirtSize = document.getElementById("empShirtSize").value;
+      emp.shoeSize = document.getElementById("empShoeSize").value;
+      emp.phone = phone;
+      currentEmployee = emp;
+      saveState();
+      renderEmployeePayroll();
+      document.getElementById("profSaveMsg").classList.remove("hidden");
+    });
+
+    function renderEmployeePayroll() {
+      if (!currentEmployee) return;
+      const emp = state.employees.find((x) => x.id === currentEmployee.id) || currentEmployee;
+      currentEmployee = emp;
+
+      document.getElementById("payTopName").textContent = emp.name;
+      document.getElementById("payTopMeta").textContent = `${emp.pin} | ${emp.role || "موظف"} | ${maskPhone(emp.phone)}`;
+
+      const input = document.getElementById("payrollMonth");
+      if (!input.value) input.value = new Date().toISOString().slice(0, 7);
+      const [y, m] = input.value.split("-").map(Number);
+      const monthNames = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+      const lastDay = new Date(y, m, 0).getDate();
+      document.getElementById("payPeriodLabel").textContent = `من 1 ${monthNames[m - 1]} ${y} الى ${lastDay} ${monthNames[m - 1]} ${y}`;
+
+      const p = emp.payroll || {};
+      const base = Number(p.base || 0);
+      const extra = Number(p.extra || 0);
+      const bonus = Number(p.bonus || 0);
+      const other = Number(p.other || 0);
+      let present = 0, absent = 0, sick = 0, absenceMoney = 0, sickMoney = 0;
+
+      if (p.mode === "auto") {
+        const wd = Math.max(1, Number(p.workDays || 26));
+        const now = new Date();
+        const lastCheck = y === now.getFullYear() && m === now.getMonth() + 1 ? now.getDate() - 1 : lastDay;
+        const dates = new Set(
+          state.logs
+            .filter((l) => l.empId === emp.id && l.type === "in")
+            .map((l) => {
+              const d = new Date(l.timestamp);
+              return d.getFullYear() === y && d.getMonth() + 1 === m ? d.getDate() : 0;
+            })
+        );
+        let scheduled = 0;
+        for (let d = 1; d <= lastCheck; d++) {
+          if (new Date(y, m - 1, d).getDay() !== 5) {
+            scheduled++;
+            if (dates.has(d)) present++;
+            else absent++;
+          }
+        }
+        sick = Number(p.sickDays || 0);
+        absent = Math.max(0, absent - sick);
+        absenceMoney = (base / wd) * absent;
+        sickMoney = (base / wd) * 0.25 * sick;
+      } else {
+        present = Number(p.presentDays || 0);
+        absent = Number(p.absentDays || 0);
+        sick = Number(p.sickDays || 0);
+        absenceMoney = Number(p.absenceMoney || 0);
+        sickMoney = Number(p.sickMoney || 0);
+      }
+
+      const gross = base + extra + bonus;
+      const ded = absenceMoney + sickMoney + other;
+      const net = gross - ded;
+      const fmt = (n) => Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+      document.getElementById("payrollNet").textContent = fmt(net);
+      document.getElementById("payrollGross").textContent = fmt(gross);
+      document.getElementById("payrollGrossDetail").textContent = fmt(gross);
+      document.getElementById("payrollDeductions").textContent = fmt(ded);
+      document.getElementById("payrollDeductionDetail").textContent = fmt(ded);
+      document.getElementById("payrollPresent").textContent = present;
+      document.getElementById("payrollAbsent").textContent = absent;
+      document.getElementById("payrollSick").textContent = sick;
+      document.getElementById("payrollBase").textContent = fmt(base);
+      document.getElementById("payrollExtra").textContent = fmt(extra);
+      document.getElementById("payrollBonus").textContent = fmt(bonus);
+      document.getElementById("payrollBonusLabel").textContent = p.bonusPct ? `قيمة الحافز (${p.bonusPct}%)` : "قيمة الحافز";
+      document.getElementById("payrollAbsenceMoney").textContent = fmt(absenceMoney);
+      document.getElementById("payrollSickMoney").textContent = fmt(sickMoney);
+      document.getElementById("payrollOtherDeductions").textContent = fmt(other);
+    }
+
+    document.getElementById("payrollMonth").addEventListener("change", renderEmployeePayroll);
+
+    // لوحة الإدارة
     document.getElementById("btnOpenAdmin").addEventListener("click", () => {
       document.getElementById("adminAuthInput").value = "";
       document.getElementById("adminAuthErr").classList.add("hidden");
       document.getElementById("adminPinModal").classList.add("open");
     });
-
     document.getElementById("btnCancelAdminPin").addEventListener("click", () => {
       document.getElementById("adminPinModal").classList.remove("open");
     });
-
     document.getElementById("btnConfirmAdminPin").addEventListener("click", () => {
       const code = document.getElementById("adminAuthInput").value.trim();
       if (code !== String(state.settings.adminPin || "1234")) {
@@ -1251,117 +1308,85 @@
     document.getElementById("btnBackToEmployee").addEventListener("click", () => {
       document.getElementById("adminPanel").classList.add("hidden");
       document.getElementById("employeePortal").classList.remove("hidden");
-      document.getElementById("pinInput").value = "";
-      document.getElementById("employeeWorkCard").classList.add("hidden");
-      document.getElementById("pinCard").classList.remove("hidden");
-      refreshPinScreenState();
+      window.logoutEmployee();
     });
 
-    // تبويبات الإدارة
     document.querySelectorAll("[data-tab]").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll("[data-tab]").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         const target = btn.dataset.tab;
-        ["tabAttendance", "tabEmployees", "tabSettings"].forEach((id) => {
+        ["tabAttendance", "tabEmployees", "tabPayrollAdmin", "tabSettings"].forEach((id) => {
           document.getElementById(id).classList.toggle("hidden", id !== target);
         });
+        if (target === "tabPayrollAdmin") renderAdminPayrollSection();
       });
     });
 
-    function getOnDutyList() {
-      const latestByEmp = new Map();
-      [...state.logs]
-        .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp))
-        .forEach((l) => {
-          latestByEmp.set(l.empId, l);
-        });
-      return [...latestByEmp.values()].filter((l) => l.type === "in");
-    }
-
     function renderAdminPanel() {
-      const onDuty = getOnDutyList();
+      const latestByEmp = new Map();
+      [...state.logs].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp)).forEach((l) => latestByEmp.set(l.empId, l));
+      const onDuty = [...latestByEmp.values()].filter((l) => l.type === "in");
       document.getElementById("onDutyCount").textContent = onDuty.length;
       const grid = document.getElementById("onDutyGrid");
-
-      if (onDuty.length === 0) {
-        grid.innerHTML = `<div class="empty-state">لا يوجد موظفون مسجلون حضور حالياً</div>`;
-      } else {
-        grid.innerHTML = onDuty
-          .map(
-            (l) => `
-          <div class="duty-card" onclick="openInspectModal('${l.id}')">
-            <img class="avatar" src="${l.photo || ""}" alt="${l.empName}" />
-            <div>
-              <div style="font-weight:700;">${l.empName}</div>
-              <div style="font-size:0.78rem;color:var(--muted);">كود: ${l.pin} • ${new Date(l.timestamp).toLocaleTimeString("ar-EG")}</div>
-              <div style="font-size:0.78rem;color:var(--success);">تطابق ${l.similarity}%</div>
-            </div>
-          </div>
-        `
-          )
-          .join("");
-      }
+      grid.innerHTML = onDuty.length === 0
+        ? `<div class="empty-state">لا يوجد موظفون مسجلون حضور حالياً</div>`
+        : onDuty.map((l) => `<div class="duty-card" onclick="openInspectModal('${l.id}')"><img class="avatar" src="${l.photo || ""}" alt="${l.empName}" /><div><div style="font-weight:700;">${l.empName}</div><div style="font-size:0.78rem;color:var(--muted);">كود: ${l.pin} • ${new Date(l.timestamp).toLocaleTimeString("ar-EG")}</div></div></div>`).join("");
 
       const filterVal = document.getElementById("filterApproval").value;
       const tbody = document.getElementById("adminLogsBody");
       const filtered = state.logs.filter((l) => filterVal === "all" || l.approval === filterVal);
+      const badgeMap = {
+        pending: `<span class="badge pending">قيد المراجعة</span>`,
+        approved: `<span class="badge approved">معتمد</span>`,
+        rejected: `<span class="badge rejected">مرفوض</span>`
+      };
+      tbody.innerHTML = filtered.length === 0
+        ? `<tr><td colspan="9" style="text-align:center;color:var(--muted);">لا توجد سجلات حضور مطابقة</td></tr>`
+        : filtered.map((l) => `<tr><td><img class="avatar" src="${l.photo || ""}" alt="${l.empName}" onclick="openInspectModal('${l.id}')" style="cursor:pointer;" /></td><td>${l.empName}</td><td>${l.pin}</td><td>${l.type === "in" ? "حضور" : "انصراف"}</td><td>${new Date(l.timestamp).toLocaleString("ar-EG")}</td><td>${l.similarity}%</td><td>${l.location}</td><td>${badgeMap[l.approval] || badgeMap.pending}</td><td><button type="button" onclick="openInspectModal('${l.id}')">فحص</button></td></tr>`).join("");
 
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--muted);">لا توجد سجلات مطابقة</td></tr>`;
-      } else {
-        const badgeMap = {
-          pending: `<span class="badge pending">قيد المراجعة</span>`,
-          approved: `<span class="badge approved">معتمد</span>`,
-          rejected: `<span class="badge rejected">مرفوض</span>`
-        };
-        tbody.innerHTML = filtered
-          .map(
-            (l) => `
-          <tr>
-            <td><img class="avatar" src="${l.photo || ""}" alt="${l.empName}" onclick="openInspectModal('${l.id}')" style="cursor:pointer;" /></td>
-            <td>${l.empName}</td>
-            <td>${l.pin}</td>
-            <td>${l.type === "in" ? "حضور" : "انصراف"}</td>
-            <td>${new Date(l.timestamp).toLocaleString("ar-EG")}</td>
-            <td>${l.similarity}%</td>
-            <td>${l.location}</td>
-            <td>${badgeMap[l.approval] || badgeMap.pending}</td>
-            <td><button type="button" onclick="openInspectModal('${l.id}')">فحص</button></td>
-          </tr>
-        `
-          )
-          .join("");
-      }
-
-      renderEmployeesTable();
+      renderEmployeesCards();
     }
 
     document.getElementById("filterApproval").addEventListener("change", renderAdminPanel);
 
-    function renderEmployeesTable() {
-      const tbody = document.getElementById("employeesTableBody");
+    function renderEmployeesCards() {
+      const container = document.getElementById("employeesCardsList");
       if (state.employees.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);">لم تتم إضافة موظفين بعد</td></tr>`;
+        container.innerHTML = `<div class="empty-state">لم تتم إضافة موظفين بعد</div>`;
         return;
       }
-      tbody.innerHTML = state.employees
+      container.innerHTML = state.employees
         .map((emp) => {
-          const waText = encodeURIComponent(`مرحباً ${emp.name}، كود الدخول الخاص بك لنظام الحضور هو: ${emp.pin}`);
+          const waText = encodeURIComponent(`مرحباً ${emp.name}، كود الدخول الخاص بك لنظام الحضور وبوابة الرواتب هو: ${emp.pin}`);
+          const initials = emp.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("");
+          const avatarHtml = emp.faceRef
+            ? `<img class="avatar" src="${emp.faceRef}" alt="${emp.name}" />`
+            : `<div class="avatar">${initials || "؟"}</div>`;
+          const statusBadge = emp.active === false
+            ? `<span class="badge rejected">موقوف</span>`
+            : `<span class="badge approved">نشط</span>`;
           return `
-            <tr>
-              <td><img class="avatar" src="${emp.faceRef || ""}" alt="${emp.name}" /></td>
-              <td>${emp.name}</td>
-              <td><strong>${emp.pin}</strong></td>
-              <td>${emp.active === false ? "موقوف" : "نشط"}</td>
-              <td style="display:flex;flex-wrap:wrap;gap:6px;">
+            <div class="emp-card">
+              <div class="emp-card-top">
+                ${avatarHtml}
+                <div class="emp-card-info">
+                  <div class="emp-card-name">${emp.name}</div>
+                  <div class="emp-card-meta">
+                    <span class="code-chip">#${emp.pin}</span>
+                    ${statusBadge}
+                    <span>• ${emp.role || "موظف"}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="emp-actions">
                 <a class="pill" href="https://wa.me/?text=${waText}" target="_blank" rel="noopener">واتساب</a>
+                <button type="button" class="primary" onclick="jumpToPayrollAdmin('${emp.id}')">الراتب والكارنيه</button>
                 <button type="button" onclick="resetEmployeeFace('${emp.id}')">إعادة البصمة</button>
-                <button type="button" onclick="editEmployeePayroll('${emp.id}')">إعداد المرتب</button>
                 <button type="button" onclick="toggleEmployeeActive('${emp.id}')">${emp.active === false ? "تفعيل" : "إيقاف"}</button>
                 <button type="button" class="danger" onclick="deleteEmployee('${emp.id}')">حذف</button>
-              </td>
-            </tr>
+              </div>
+            </div>
           `;
         })
         .join("");
@@ -1369,65 +1394,44 @@
 
     document.getElementById("btnAddEmployee").addEventListener("click", () => {
       const nameInp = document.getElementById("newEmpName");
-      const pinInp = document.getElementById("newEmpPin");
+      const roleInp = document.getElementById("newEmpRole");
       const name = nameInp.value.trim();
       if (!name) {
-        alert("يرجى كتابة اسم الموظف");
+        alert("يرجى كتابة اسم العامل");
         return;
       }
-      let pin = pinInp.value.trim();
-      if (!pin) {
-        pin = String(Math.floor(1000 + Math.random() * 9000));
-      }
-      if (state.employees.some((e) => e.pin === pin)) {
-        alert("هذا الكود مستخدم بالفعل، اختر كوداً آخر");
-        return;
-      }
+      const autoPin = generateUniquePin();
       state.employees.push({
         id: "emp_" + Date.now(),
         name,
-        pin,
+        pin: autoPin,
+        role: roleInp.value.trim() || "موظف",
+        phone: "",
+        shirtSize: "XL",
+        shoeSize: "43",
         faceRef: null,
-        active: true
+        active: true,
+        medicalCardImg: "",
+        payroll: { mode: "manual", base: 0, extra: 0, bonus: 0, bonusPct: "", workDays: 26, presentDays: 0, absentDays: 0, sickDays: 0, absenceMoney: 0, sickMoney: 0, other: 0 }
       });
       saveState();
       nameInp.value = "";
-      pinInp.value = "";
-      renderEmployeesTable();
+      roleInp.value = "";
+      renderEmployeesCards();
       refreshPinScreenState();
+      const banner = document.getElementById("newEmpCodeBanner");
+      banner.innerHTML = `تمت إضافة العامل <strong>${name}</strong> وتوليد الكود التلقائي: <strong style="font-size:1.1rem;letter-spacing:2px;">${autoPin}</strong>`;
+      banner.classList.remove("hidden");
     });
 
-
-    window.editEmployeePayroll = (id) => {
-      const emp=state.employees.find(x=>x.id===id);if(!emp)return;
-      const p={base:0,extra:0,bonus:0,other:0,workDays:26,sickDays:0,sickDaily:0,...(emp.payroll||{})};
-      const fields=[["الراتب الأساسي","base"],["مستحقات إضافية","extra"],["الحوافز","bonus"],["خصومات أخرى","other"],["أيام العمل بالشهر (26 افتراضيًا)","workDays"],["أيام المرضي لهذا الشهر","sickDays"],["خصم اليوم المرضي بالجنيه","sickDaily"]];
-      for(const [label,key] of fields){const v=prompt(label,String(p[key]));if(v===null)return;const n=Number(v);if(!Number.isFinite(n)||n<0){alert("أدخل رقمًا صحيحًا غير سالب");return;}p[key]=n;}
-      emp.payroll=p;saveState();renderEmployeePayroll();alert("تم حفظ إعدادات المرتب.");
-    };
-    function renderEmployeePayroll(){
-      if(!currentEmployee)return;
-      const emp=state.employees.find(x=>x.id===currentEmployee.id)||currentEmployee;currentEmployee=emp;
-      const input=document.getElementById("payrollMonth");if(!input.value)input.value=new Date().toISOString().slice(0,7);
-      const parts=input.value.split("-").map(Number),y=parts[0],m=parts[1],p=emp.payroll||{};
-      const base=Number(p.base||0),extra=Number(p.extra||0),bonus=Number(p.bonus||0),other=Number(p.other||0),wd=Math.max(1,Number(p.workDays||26)),sickDays=Number(p.sickDays||0);
-      const end=new Date(y,m,0),now=new Date(),last=(y===now.getFullYear()&&m===now.getMonth()+1)?now.getDate()-1:end.getDate();
-      const dates=new Set(state.logs.filter(l=>l.empId===emp.id&&l.type==="in").map(l=>{const d=new Date(l.timestamp);return d.getFullYear()===y&&d.getMonth()+1===m?d.getDate():0;}));
-      let present=0,absent=0,scheduled=0;const cells=[];let sickLeft=sickDays;
-      for(let d=1;d<=end.getDate();d++){const fri=new Date(y,m-1,d).getDay()===5;let st="future";if(fri)st="off";else if(d<=last){scheduled++;if(dates.has(d)){present++;st="present";}else if(sickLeft>0){sickLeft--;st="sick";}else{absent++;st="absent";}}cells.push({d,st});}
-      const sick=Math.min(sickDays,scheduled-present),daily=base/wd,absenceMoney=daily*absent,sickMoney=sick*Number(p.sickDaily||0),ded=absenceMoney+sickMoney+other,gross=base+extra+bonus,net=gross-ded;
-      const money=n=>Number(n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}),put=(id,v)=>document.getElementById(id).textContent=v;
-      [["payrollNet",money(net)],["payrollGross",money(gross)],["payrollGrossDetail",money(gross)],["payrollDeductions",money(ded)],["payrollDeductionDetail",money(ded)],["payrollPresent",present],["payrollAbsent",absent],["payrollSick",sick],["payrollBase",money(base)],["payrollExtra",money(extra)],["payrollBonus",money(bonus)],["payrollAbsenceMoney",money(absenceMoney)],["payrollSickMoney",money(sickMoney)],["payrollOtherDeductions",money(other)],["payrollEmployeeName",emp.name||"—"],["payrollEmployeeCode",emp.pin||"—"]].forEach(x=>put(x[0],x[1]));
-      put("payrollDaysNote","أيام العمل المحتسبة: "+scheduled+" — الجمعة إجازة أسبوعية. اليوم الحالي لا يُحسب غيابًا قبل انتهائه.");
-      document.getElementById("payrollCalendar").innerHTML=cells.map(x=>'<div class="payroll-day '+x.st+'"><b>'+x.d+'</b>'+({present:"حضور",absent:"غياب",sick:"مرضي",off:"إجازة",future:"—"})[x.st]+'</div>').join("");
-    }
-    document.getElementById("payrollMonth").addEventListener("change",renderEmployeePayroll);
     window.resetEmployeeFace = (empId) => {
       const emp = state.employees.find((e) => e.id === empId);
       if (!emp) return;
       emp.faceRef = null;
+      emp.faceVerifiedUntil = 0;
       saveState();
-      renderEmployeesTable();
+      renderEmployeesCards();
+      alert("تم مسح البصمة المرجعية للموظف.");
     };
 
     window.toggleEmployeeActive = (empId) => {
@@ -1435,16 +1439,130 @@
       if (!emp) return;
       emp.active = emp.active === false ? true : false;
       saveState();
-      renderEmployeesTable();
+      renderEmployeesCards();
     };
 
     window.deleteEmployee = (empId) => {
-      if (!confirm("هل تريد حذف هذا الموظف؟")) return;
+      if (!confirm("هل تريد حذف هذا العامل؟")) return;
       state.employees = state.employees.filter((e) => e.id !== empId);
       saveState();
-      renderEmployeesTable();
+      renderEmployeesCards();
       refreshPinScreenState();
     };
+
+    // قسم إدارة الرواتب والكارنيهات الطبية في الإدارة
+    window.jumpToPayrollAdmin = (empId) => {
+      document.querySelector('[data-tab="tabPayrollAdmin"]').click();
+      document.getElementById("admPayEmpSelect").value = empId;
+      loadPayrollFormForEmployee(empId);
+    };
+
+    function renderAdminPayrollSection() {
+      const sel = document.getElementById("admPayEmpSelect");
+      const prevVal = sel.value;
+      sel.innerHTML = state.employees.map((e) => `<option value="${e.id}">${e.name} (كود: ${e.pin})</option>`).join("");
+      if (prevVal && state.employees.some((e) => e.id === prevVal)) sel.value = prevVal;
+      if (sel.value) loadPayrollFormForEmployee(sel.value);
+
+      const tbody = document.getElementById("adminPayrollSummaryBody");
+      tbody.innerHTML = state.employees
+        .map((e) => {
+          const p = e.payroll || {};
+          const gross = Number(p.base || 0) + Number(p.extra || 0) + Number(p.bonus || 0);
+          const ded = Number(p.absenceMoney || 0) + Number(p.sickMoney || 0) + Number(p.other || 0);
+          const net = gross - ded;
+          return `<tr>
+            <td>${e.name}</td>
+            <td><strong>${e.pin}</strong></td>
+            <td>${e.role || "-"}</td>
+            <td>${Number(p.base || 0).toFixed(2)}</td>
+            <td>${gross.toFixed(2)}</td>
+            <td style="color:#fca5a5;">${ded.toFixed(2)}</td>
+            <td style="color:#6ee7b7;font-weight:700;">${net.toFixed(2)}</td>
+            <td>تيشرت: ${e.shirtSize || "-"} | حذاء: ${e.shoeSize || "-"} | ${e.phone || "-"}</td>
+            <td><button type="button" onclick="loadPayrollFormForEmployee('${e.id}')">تعديل</button></td>
+          </tr>`;
+        })
+        .join("");
+    }
+
+    window.loadPayrollFormForEmployee = (empId) => {
+      const emp = state.employees.find((e) => e.id === empId);
+      if (!emp) return;
+      document.getElementById("admPayEmpSelect").value = emp.id;
+      const p = emp.payroll || {};
+      document.getElementById("admPayRole").value = emp.role || "";
+      document.getElementById("admPayBase").value = p.base ?? 0;
+      document.getElementById("admPayExtra").value = p.extra ?? 0;
+      document.getElementById("admPayBonus").value = p.bonus ?? 0;
+      document.getElementById("admPayBonusPct").value = p.bonusPct ?? "";
+      document.getElementById("admPayMode").value = p.mode || "manual";
+      document.getElementById("admPayWorkDays").value = p.workDays ?? 26;
+      document.getElementById("admPayPresentDays").value = p.presentDays ?? 0;
+      document.getElementById("admPayAbsentDays").value = p.absentDays ?? 0;
+      document.getElementById("admPaySickDays").value = p.sickDays ?? 0;
+      document.getElementById("admPayAbsenceMoney").value = p.absenceMoney ?? 0;
+      document.getElementById("admPaySickMoney").value = p.sickMoney ?? 0;
+      document.getElementById("admPayOtherDed").value = p.other ?? 0;
+    };
+
+    document.getElementById("admPayEmpSelect").addEventListener("change", (e) => loadPayrollFormForEmployee(e.target.value));
+
+    document.getElementById("btnSaveAdminPayroll").addEventListener("click", () => {
+      const empId = document.getElementById("admPayEmpSelect").value;
+      const emp = state.employees.find((e) => e.id === empId);
+      if (!emp) return;
+
+      const applySave = (medImgDataUrl) => {
+        emp.role = document.getElementById("admPayRole").value.trim() || "موظف";
+        if (medImgDataUrl) emp.medicalCardImg = medImgDataUrl;
+        emp.payroll = {
+          mode: document.getElementById("admPayMode").value,
+          base: Number(document.getElementById("admPayBase").value || 0),
+          extra: Number(document.getElementById("admPayExtra").value || 0),
+          bonus: Number(document.getElementById("admPayBonus").value || 0),
+          bonusPct: document.getElementById("admPayBonusPct").value.trim(),
+          workDays: Number(document.getElementById("admPayWorkDays").value || 26),
+          presentDays: Number(document.getElementById("admPayPresentDays").value || 0),
+          absentDays: Number(document.getElementById("admPayAbsentDays").value || 0),
+          sickDays: Number(document.getElementById("admPaySickDays").value || 0),
+          absenceMoney: Number(document.getElementById("admPayAbsenceMoney").value || 0),
+          sickMoney: Number(document.getElementById("admPaySickMoney").value || 0),
+          other: Number(document.getElementById("admPayOtherDed").value || 0)
+        };
+        saveState();
+        renderAdminPayrollSection();
+        alert("تم حفظ بيانات الراتب والكارنيه الطبي بنجاح.");
+      };
+
+      const fileInp = document.getElementById("admMedCardFile");
+      const file = fileInp.files?.[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          fileInp.value = "";
+          applySave(reader.result);
+        };
+        reader.readAsDataURL(file);
+      } else {
+        applySave(null);
+      }
+    });
+
+    document.getElementById("btnExportPayrollCsv").addEventListener("click", () => {
+      const rows = [["الاسم", "الكود", "الوظيفة", "الأساسي", "مستحقات أخرى", "الحافز", "إجمالي المستحقات", "الغياب", "المرضي", "خصومات أخرى", "صافي المرتب", "مقاس التيشرت", "مقاس الحذاء", "الهاتف"]];
+      state.employees.forEach((e) => {
+        const p = e.payroll || {};
+        const gross = Number(p.base || 0) + Number(p.extra || 0) + Number(p.bonus || 0);
+        const ded = Number(p.absenceMoney || 0) + Number(p.sickMoney || 0) + Number(p.other || 0);
+        rows.push([e.name, e.pin, e.role || "", p.base || 0, p.extra || 0, p.bonus || 0, gross.toFixed(2), p.absenceMoney || 0, p.sickMoney || 0, p.other || 0, (gross - ded).toFixed(2), e.shirtSize || "", e.shoeSize || "", e.phone || ""]);
+      });
+      const csv = "\uFEFF" + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+      a.download = `payroll_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    });
 
     // فحص ومقارنة الوجهين
     window.openInspectModal = (logId) => {
@@ -1455,17 +1573,14 @@
       document.getElementById("inspectTitle").textContent = `${log.empName} — ${log.type === "in" ? "حضور" : "انصراف"}`;
       document.getElementById("inspectRefImg").src = emp?.faceRef || "";
       document.getElementById("inspectLiveImg").src = log.photo || "";
-      document.getElementById("inspectMeta").textContent =
-        `الوقت: ${new Date(log.timestamp).toLocaleString("ar-EG")} | نسبة التطابق: ${log.similarity}% | الموقع: ${log.location}`;
+      document.getElementById("inspectMeta").textContent = `الوقت: ${new Date(log.timestamp).toLocaleString("ar-EG")} | التطابق: ${log.similarity}% | الموقع: ${log.location}`;
       document.getElementById("inspectNote").value = log.adminNote || "";
       document.getElementById("inspectModal").classList.add("open");
     };
-
     document.getElementById("btnCloseInspect").addEventListener("click", () => {
       document.getElementById("inspectModal").classList.remove("open");
       inspectingLogId = null;
     });
-
     function setLogApproval(status) {
       if (!inspectingLogId) return;
       const log = state.logs.find((l) => l.id === inspectingLogId);
@@ -1476,30 +1591,23 @@
       document.getElementById("inspectModal").classList.remove("open");
       renderAdminPanel();
     }
-
     document.getElementById("btnApproveLog").addEventListener("click", () => setLogApproval("approved"));
     document.getElementById("btnRejectLog").addEventListener("click", () => setLogApproval("rejected"));
 
-    // الإعدادات
+    // الإعدادات والتصدير
     function loadSettingsForm() {
       document.getElementById("setLat").value = state.settings.lat ?? "";
       document.getElementById("setLng").value = state.settings.lng ?? "";
       document.getElementById("setRadius").value = state.settings.radius ?? 250;
       document.getElementById("setThreshold").value = state.settings.threshold ?? 65;
-      document.getElementById("setBlockOutside").checked = true;
       document.getElementById("setAdminPin").value = state.settings.adminPin ?? "1234";
       document.getElementById("setFirebaseUrl").value = state.settings.firebaseUrl ?? "";
     }
-
     document.getElementById("btnUseCurrentGps").addEventListener("click", () => {
-      if (!currentCoords) {
-        alert("الموقع الحالي غير متاح بعد، تأكد من تفعيل GPS");
-        return;
-      }
+      if (!currentCoords) return alert("الموقع الحالي غير متاح بعد، تأكد من تفعيل GPS");
       document.getElementById("setLat").value = currentCoords.lat;
       document.getElementById("setLng").value = currentCoords.lng;
     });
-
     document.getElementById("btnSaveSettings").addEventListener("click", () => {
       const latRaw = document.getElementById("setLat").value.trim();
       const lngRaw = document.getElementById("setLng").value.trim();
@@ -1507,7 +1615,6 @@
       state.settings.lng = lngRaw === "" ? null : Number(lngRaw);
       state.settings.radius = Number(document.getElementById("setRadius").value || 250);
       state.settings.threshold = Number(document.getElementById("setThreshold").value || 65);
-      state.settings.blockOutside = true;
       const newPin = document.getElementById("setAdminPin").value.trim();
       if (newPin) state.settings.adminPin = newPin;
       state.settings.firebaseUrl = document.getElementById("setFirebaseUrl").value.trim();
@@ -1516,39 +1623,21 @@
       alert("تم حفظ الإعدادات بنجاح");
     });
 
-    // تصدير واستيراد
     document.getElementById("btnExportCsv").addEventListener("click", () => {
       const rows = [["الاسم", "الكود", "النوع", "الوقت", "نسبة التطابق", "الموقع", "الاعتماد", "ملاحظات"]];
-      state.logs.forEach((l) => {
-        rows.push([
-          l.empName,
-          l.pin,
-          l.type === "in" ? "حضور" : "انصراف",
-          new Date(l.timestamp).toLocaleString("ar-EG"),
-          `${l.similarity}%`,
-          l.location,
-          l.approval,
-          l.adminNote || ""
-        ]);
-      });
+      state.logs.forEach((l) => rows.push([l.empName, l.pin, l.type === "in" ? "حضور" : "انصراف", new Date(l.timestamp).toLocaleString("ar-EG"), `${l.similarity}%`, l.location, l.approval, l.adminNote || ""]));
       const csv = "\uFEFF" + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = url;
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
       a.download = `attendance_${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
-      URL.revokeObjectURL(url);
     });
 
     document.getElementById("btnExportJson").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = url;
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }));
       a.download = `attendance_backup_${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
-      URL.revokeObjectURL(url);
     });
 
     document.getElementById("importJsonInput").addEventListener("change", (e) => {
@@ -1558,11 +1647,7 @@
       reader.onload = () => {
         try {
           const data = JSON.parse(reader.result);
-          state = {
-            employees: Array.isArray(data.employees) ? data.employees : [],
-            logs: Array.isArray(data.logs) ? data.logs : [],
-            settings: { ...defaultState.settings, ...(data.settings || {}) }
-          };
+          state = { employees: Array.isArray(data.employees) ? data.employees : [], logs: Array.isArray(data.logs) ? data.logs : [], settings: { ...defaultState.settings, ...(data.settings || {}) } };
           saveState();
           renderAdminPanel();
           refreshPinScreenState();
@@ -1581,240 +1666,5 @@
     checkGps();
     loadFirebaseState();
   </script>
-
-  <script>
-    // Android back navigation for this single-page app.
-    (() => {
-      const ids = ["employeePortal", "pinCard", "employeeWorkCard", "adminPanel", "adminPinModal", "inspectModal"];
-      const snapshot = () => ({
-        portalHidden: document.getElementById("employeePortal").classList.contains("hidden"),
-        pinHidden: document.getElementById("pinCard").classList.contains("hidden"),
-        workHidden: document.getElementById("employeeWorkCard").classList.contains("hidden"),
-        adminHidden: document.getElementById("adminPanel").classList.contains("hidden"),
-        activeTab: document.querySelector("[data-tab].active")?.dataset.tab || "tabAttendance",
-        adminModal: document.getElementById("adminPinModal").classList.contains("open"),
-        inspectModal: document.getElementById("inspectModal").classList.contains("open")
-      });
-      const keyOf = (value) => JSON.stringify(value);
-      let current = snapshot();
-      history.replaceState({ nefertariBack: current }, "", location.href);
-      const restore = (value) => {
-        if (!value) return;
-        const portal = document.getElementById("employeePortal");
-        const pin = document.getElementById("pinCard");
-        const work = document.getElementById("employeeWorkCard");
-        const admin = document.getElementById("adminPanel");
-        portal.classList.toggle("hidden", value.portalHidden);
-        pin.classList.toggle("hidden", value.pinHidden);
-        work.classList.toggle("hidden", value.workHidden);
-        admin.classList.toggle("hidden", value.adminHidden);
-        document.getElementById("adminPinModal").classList.toggle("open", value.adminModal);
-        document.getElementById("inspectModal").classList.toggle("open", value.inspectModal);
-        document.querySelectorAll("[data-tab]").forEach((button) => {
-          const active = button.dataset.tab === value.activeTab;
-          button.classList.toggle("active", active);
-        });
-        ["tabAttendance", "tabEmployees", "tabSettings"].forEach((id) => {
-          document.getElementById(id).classList.toggle("hidden", id !== value.activeTab);
-        });
-        if (value.workHidden && typeof stopCamera === "function") stopCamera();
-        if (!value.workHidden && typeof startCamera === "function") startCamera();
-        current = value;
-      };
-      document.addEventListener("click", () => {
-        window.setTimeout(() => {
-          const next = snapshot();
-          if (keyOf(next) === keyOf(current)) return;
-          current = next;
-          history.pushState({ nefertariBack: next }, "", location.pathname + location.search + "#app");
-        }, 0);
-      }, true);
-      window.addEventListener("popstate", (event) => {
-        const previous = event.state && event.state.nefertariBack;
-        if (previous) restore(previous);
-        else restore({ portalHidden: false, pinHidden: false, workHidden: true, adminHidden: true, activeTab: "tabAttendance", adminModal: false, inspectModal: false });
-      });
-    })();
-  </script>
-  <script>
-    (() => {
-      const installButton = document.getElementById('btnInstallApp');
-      const updateNote = document.getElementById('pwaUpdateNote');
-      const updateButton = document.getElementById('btnApplyPwaUpdate');
-      const updateTitle = document.getElementById('pwaUpdateTitle');
-      const updateProgress = document.getElementById('pwaUpdateProgress');
-      const updateStatus = document.getElementById('pwaUpdateStatus');
-      let installPrompt = null;
-      let waitingWorker = null;
-      let appRegistration = null;
-      let refreshing = false;
-
-      const showProgress = (message) => {
-        updateNote?.classList.add('show');
-        updateProgress?.classList.add('active');
-        updateProgress?.classList.remove('done');
-        if (updateStatus) updateStatus.textContent = message;
-        if (updateButton) {
-          updateButton.disabled = true;
-          updateButton.textContent = 'جاري التحديث...';
-        }
-      };
-
-      window.addEventListener('beforeinstallprompt', (event) => {
-        event.preventDefault();
-        installPrompt = event;
-        installButton?.classList.remove('hidden');
-      });
-
-      installButton?.addEventListener('click', async () => {
-        if (!installPrompt) return;
-        installPrompt.prompt();
-        await installPrompt.userChoice;
-        installPrompt = null;
-        installButton.classList.add('hidden');
-      });
-
-      window.addEventListener('appinstalled', () => installButton?.classList.add('hidden'));
-
-      if ('serviceWorker' in navigator && location.protocol === 'https:') {
-        navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).then((registration) => {
-          appRegistration = registration;
-          registration.update().catch(() => {});
-          registration.addEventListener('updatefound', () => {
-            const worker = registration.installing;
-            if (!worker) return;
-            worker.addEventListener('statechange', () => {
-              if (worker.state === 'installing') {
-                if (updateProgress?.classList.contains('active')) showProgress('جاري تنزيل ملفات التحديث...');
-              }
-              if (worker.state === 'installed' && navigator.serviceWorker.controller) {
-                waitingWorker = registration.waiting || worker;
-                updateTitle.textContent = 'التحديث جاهز للتثبيت.';
-                updateNote?.classList.add('show');
-                updateProgress?.classList.remove('active');
-                updateButton.disabled = false;
-                updateButton.textContent = 'تحديث الآن';
-              }
-            });
-          });
-          if (registration.waiting && navigator.serviceWorker.controller) {
-            waitingWorker = registration.waiting;
-            updateNote?.classList.add('show');
-          }
-        }).catch((error) => console.warn('PWA registration failed:', error));
-
-        navigator.serviceWorker.addEventListener('controllerchange', () => {
-          if (refreshing) return;
-          refreshing = true;
-          updateTitle.textContent = 'تم تثبيت التحديث بنجاح';
-          showProgress('اكتمل التحديث — جاري إعادة تشغيل التطبيق...');
-          updateProgress?.classList.add('done');
-          setTimeout(() => location.reload(), 900);
-        });
-      }
-
-      updateButton?.addEventListener('click', async () => {
-        if (updateButton.disabled) return;
-        showProgress('جاري بدء التحديث...');
-        if (waitingWorker) {
-          updateStatus.textContent = 'جاري تثبيت النسخة الجديدة...';
-          waitingWorker.postMessage({ type: 'SKIP_WAITING' });
-          return;
-        }
-        if (appRegistration) {
-          try {
-            await appRegistration.update();
-            waitingWorker = appRegistration.waiting;
-            if (waitingWorker) {
-              updateStatus.textContent = 'تم تنزيل التحديث — جاري التثبيت...';
-              waitingWorker.postMessage({ type: 'SKIP_WAITING' });
-              return;
-            }
-            updateProgress?.classList.remove('active');
-            updateTitle.textContent = 'التطبيق بالفعل على أحدث إصدار.';
-            updateButton.disabled = false;
-            updateButton.textContent = 'حسنًا';
-            updateButton.onclick = () => updateNote?.classList.remove('show');
-          } catch (error) {
-            updateStatus.textContent = 'تعذر الاتصال لتنزيل التحديث. تحقق من الإنترنت وحاول مرة أخرى.';
-            updateButton.disabled = false;
-            updateButton.textContent = 'إعادة المحاولة';
-            console.warn('PWA update failed:', error);
-          }
-        } else {
-          updateStatus.textContent = 'جاري إعادة تحميل التطبيق...';
-          setTimeout(() => location.reload(), 300);
-        }
-      });
-    })();
-  </script>  <script>
-    // Add consistent, dependency-free outline icons without changing button behavior.
-    (() => {
-      const paths = {
-        settings: '<path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2Z"/>',
-        shield: '<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>',
-        user: '<path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/>',
-        users: '<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
-        clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-        camera: '<path d="M14 4h-4L8 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-4l-2-3Z"/><circle cx="12" cy="13" r="3.5"/>',
-        check: '<path d="m5 12 4 4L19 6"/>',
-        logout: '<path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>',
-        login: '<path d="m14 7 5 5-5 5"/><path d="M19 12H5"/><path d="M12 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6"/>',
-        plus: '<path d="M12 5v14M5 12h14"/>',
-        trash: '<path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/>',
-        download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/>',
-        upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/>',
-        map: '<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15m6-12v15"/>',
-        save: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/>',
-        close: '<path d="m18 6-12 12M6 6l12 12"/>',
-        search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
-        eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
-        message: '<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/>'
-      };
-      const byId = {
-        btnOpenAdmin: "shield", btnInstallApp: "download", btnPinClear: "close",
-        btnPinSubmit: "login", btnEmpLogout: "logout", btnStartCam: "camera",
-        btnSnapFace: "camera", btnCheckIn: "check", btnCheckOut: "clock",
-        btnBackToEmployee: "login", btnExportCsv: "download", btnExportJson: "save",
-        btnAddEmployee: "plus", btnUseCurrentGps: "map", btnSaveSettings: "save",
-        btnCancelAdminPin: "close", btnConfirmAdminPin: "shield", btnCloseInspect: "close",
-        btnApproveLog: "check", btnRejectLog: "close", btnApplyPwaUpdate: "download"
-      };
-      const tabIcons = { tabAttendance: "clock", tabEmployees: "users", tabSettings: "settings" };
-      const makeIcon = (name) => {
-        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-        svg.setAttribute("viewBox", "0 0 24 24");
-        svg.setAttribute("class", "line-icon");
-        svg.setAttribute("aria-hidden", "true");
-        svg.innerHTML = paths[name] || paths.user;
-        return svg;
-      };
-      document.querySelectorAll("button").forEach((button) => {
-        if (button.querySelector(".line-icon")) return;
-        const label = (button.textContent || "").trim();
-        let icon = byId[button.id];
-        if (!icon && button.dataset.tab) icon = tabIcons[button.dataset.tab];
-        if (!icon) {
-          if (/واتساب/.test(label)) icon = "message";
-          else if (/إضافة|توليد/.test(label)) icon = "plus";
-          else if (/حذف/.test(label)) icon = "trash";
-          else if (/فحص|عرض/.test(label)) icon = "eye";
-          else if (/إعادة البصمة|الكاميرا|التقاط/.test(label)) icon = "camera";
-          else if (/تفعيل|اعتماد|دخول|حفظ|استعادة/.test(label)) icon = /دخول/.test(label) ? "login" : "check";
-          else if (/إيقاف|رفض|إلغاء|مسح|إغلاق/.test(label)) icon = "close";
-          else if (/تصدير|نسخة احتياطية|تحميل|تثبيت/.test(label)) icon = "download";
-          else if (/موقع|إحداثيات|GPS/.test(label)) icon = "map";
-          else if (/خروج/.test(label)) icon = "logout";
-          else if (/موظف/.test(label)) icon = "user";
-          else if (/إدارة|أمان/.test(label)) icon = "shield";
-          else if (/حضور|انصراف/.test(label)) icon = "clock";
-        }
-        if (!icon) return;
-        button.insertBefore(makeIcon(icon), button.firstChild);
-        button.classList.add("has-line-icon");
-      });
-    })();
-  </script>
-
 </body>
 </html>
