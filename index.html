@@ -24,6 +24,12 @@
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; }
     body { background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.5; }
+
+    .app-update-banner { display:none; position:sticky; top:8px; z-index:1000; margin:0 0 14px; padding:12px 14px; border:1px solid rgba(245,158,11,.55); border-radius:12px; background:#292313; color:#fff4cf; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+    .app-update-banner.show { display:flex; }
+    .app-update-banner p { font-size:.9rem; }
+    .app-update-banner button { background:#d49b22; border-color:#d49b22; color:#17120a; }
+
     .container { max-width: 1120px; margin: 0 auto; padding: 14px 12px 48px; }
     header { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
     .brand h1 { font-size: 1.1rem; font-weight: 700; }
@@ -292,6 +298,7 @@
   </style>
 </head>
 <body>
+  <div id="appUpdateBanner" class="app-update-banner" role="status" aria-live="polite"><p id="appUpdateMessage">يتوفر تحديث جديد للبرنامج.</p><button id="appUpdateButton" type="button">تحديث الآن</button></div>
   <div class="container">
     <header>
       <div class="brand">
@@ -2252,5 +2259,56 @@
       if (!firebaseSyncBusy && !firebaseLoadBusy && document.visibilityState !== "hidden") loadFirebaseState();
     }, 10000);
   </script>
+
+  <script>
+    // تسجيل عامل الخدمة وفحص التحديثات المنشورة تلقائياً
+    (() => {
+      if (!('serviceWorker' in navigator)) return;
+      let refreshing = false;
+      let waitingWorker = null;
+      const banner = document.getElementById('appUpdateBanner');
+      const message = document.getElementById('appUpdateMessage');
+      const button = document.getElementById('appUpdateButton');
+      const showUpdate = (worker) => {
+        waitingWorker = worker;
+        message.textContent = 'يتوفر تحديث جديد للبرنامج. اضغط لتطبيقه الآن.';
+        banner.classList.add('show');
+      };
+      button.addEventListener('click', () => {
+        if (!waitingWorker) return;
+        button.disabled = true;
+        button.textContent = 'جاري التحديث...';
+        message.textContent = 'جاري تثبيت التحديث، انتظر لحظات...';
+        waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+      });
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (refreshing) return;
+        refreshing = true;
+        window.location.reload();
+      });
+      window.addEventListener('load', async () => {
+        try {
+          const registration = await navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' });
+          if (registration.waiting && navigator.serviceWorker.controller) showUpdate(registration.waiting);
+          registration.addEventListener('updatefound', () => {
+            const worker = registration.installing;
+            if (!worker) return;
+            worker.addEventListener('statechange', () => {
+              if (worker.state === 'installed' && navigator.serviceWorker.controller) showUpdate(worker);
+            });
+          });
+          const checkForUpdate = () => registration.update().catch(() => {});
+          checkForUpdate();
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') checkForUpdate();
+          });
+          window.addEventListener('focus', checkForUpdate);
+        } catch (error) {
+          console.warn('تعذر تفعيل تحديثات التطبيق:', error);
+        }
+      });
+    })();
+  </script>
+
 </body>
 </html>
