@@ -711,9 +711,9 @@
       payroll: {
         mode: "manual",
         base: 6796.71,
-        extra: 503.00,
-        bonus: 760.56,
-        bonusPct: "1.08",
+        extra: 0,
+        bonus: 0,
+        bonusPct: "",
         workDays: 26,
         presentDays: 2,
         absentDays: 19,
@@ -744,6 +744,15 @@
     };
 
     let state = loadState();
+    function stripRemovedPayrollFields() {
+      (state.employees || []).forEach((emp) => {
+        emp.payroll = emp.payroll || {};
+        emp.payroll.extra = 0;
+        emp.payroll.bonus = 0;
+        emp.payroll.bonusPct = "";
+      });
+    }
+    stripRemovedPayrollFields();
     let firebaseLoadOk = false;
     let firebaseLoadPromise = Promise.resolve(false);
     let currentEmployee = null;
@@ -826,6 +835,7 @@
           state.logs.forEach((log) => logById.set(String(log.id), log));
           state.logs = [...logById.values()];
         }
+        stripRemovedPayrollFields();
         if (remote && Array.isArray(remote.leaves)) {
           const leaveById = new Map((state.leaves || []).map((x) => [String(x.id), x]));
           remote.leaves.forEach((x) => leaveById.set(String(x.id), x));
@@ -839,6 +849,9 @@
           refreshPinScreenState();
         }
         firebaseLoadOk = true;
+        stripRemovedPayrollFields();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        syncFirebaseIfConfigured();
         pill.textContent = "متصل بالسحابة";
         return true;
       } catch (err) {
@@ -1734,7 +1747,7 @@
       const rows = [["الاسم", "الكود", "الوظيفة", "الأساسي", "إجمالي المستحقات", "الغياب", "المرضي", "خصم التأخير", "خصومات أخرى", "صافي المرتب", "مقاس التيشرت", "مقاس الحذاء", "الهاتف"]];
       state.employees.forEach((e) => {
         const p = e.payroll || {};
-        const gross = Number(p.base || 0) + Number(p.extra || 0) + Number(p.bonus || 0);
+        const gross = Number(p.base || 0);
         const lateDed = state.logs.filter((l) => l.empId === e.id && l.type === "in" && new Date(l.timestamp).getFullYear() === new Date().getFullYear() && new Date(l.timestamp).getMonth() === new Date().getMonth()).reduce((sum, l) => sum + (Number(l.lateDeduction) || 0), 0);
         const ded = Number(p.absenceMoney || 0) + Number(p.sickMoney || 0) + Number(p.other || 0) + lateDed;
         rows.push([e.name, e.pin, e.role || "", p.base || 0, gross.toFixed(2), p.absenceMoney || 0, p.sickMoney || 0, lateDed.toFixed(2), p.other || 0, (gross - ded).toFixed(2), e.shirtSize || "", e.shoeSize || "", e.phone || ""]);
