@@ -951,7 +951,12 @@
       openEmployeeWorkscreen(emp);
     });
 
+    let handlingAppBack = false;
+    function pushAppHistory() { if (!handlingAppBack) { try { history.pushState({ nefertariApp: true, at: Date.now() }, "", location.href); } catch {} } }
+
     function showEmployeeSection(section) {
+      const oldSection = document.querySelector("[data-emp-section].active")?.dataset.empSection;
+      if (oldSection !== section) pushAppHistory();
       document.getElementById("employeeCheckinSection").classList.toggle("hidden", section !== "checkin");
       document.getElementById("employeeAttendanceSection").classList.toggle("hidden", section !== "attendance");
       document.getElementById("employeeSalarySection").classList.toggle("hidden", section !== "salary");
@@ -970,6 +975,7 @@
     });
 
     function openEmployeeWorkscreen(emp) {
+      pushAppHistory();
       currentEmployee = emp;
       currentCaptureDataUrl = null;
       currentSimilarity = null;
@@ -1220,6 +1226,8 @@
     }
 
     window.openPaySubView = (viewId) => {
+      const oldPayView = ["payViewMain", "payViewMedical", "payViewProfile"].find((id) => !document.getElementById(id).classList.contains("hidden"));
+      if (oldPayView !== viewId) pushAppHistory();
       ["payViewMain", "payViewMedical", "payViewProfile"].forEach((id) => {
         document.getElementById(id).classList.toggle("hidden", id !== viewId);
       });
@@ -1351,6 +1359,7 @@
 
     // لوحة الإدارة
     document.getElementById("btnOpenAdmin").addEventListener("click", () => {
+      pushAppHistory();
       document.getElementById("adminAuthInput").value = "";
       document.getElementById("adminAuthErr").classList.add("hidden");
       document.getElementById("adminPinModal").classList.add("open");
@@ -1366,6 +1375,7 @@
       }
       stopCamera();
       document.getElementById("adminPinModal").classList.remove("open");
+      pushAppHistory();
       document.getElementById("employeePortal").classList.add("hidden");
       document.getElementById("adminPanel").classList.remove("hidden");
       loadSettingsForm();
@@ -1380,6 +1390,7 @@
 
     document.querySelectorAll("[data-tab]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        if (!btn.classList.contains("active")) pushAppHistory();
         document.querySelectorAll("[data-tab]").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         const target = btn.dataset.tab;
@@ -1751,6 +1762,31 @@
       };
       reader.readAsText(file);
       e.target.value = "";
+    });
+
+    try { history.replaceState({ nefertariApp: true, root: true }, "", location.href); } catch {}
+    window.addEventListener("popstate", () => {
+      handlingAppBack = true;
+      const adminModal = document.getElementById("adminPinModal");
+      const inspectModal = document.getElementById("inspectModal");
+      const adminOpen = !document.getElementById("adminPanel").classList.contains("hidden");
+      const workOpen = !document.getElementById("employeeWorkCard").classList.contains("hidden");
+      if (inspectModal.classList.contains("open")) inspectModal.classList.remove("open");
+      else if (adminModal.classList.contains("open")) { adminModal.classList.remove("open"); document.getElementById("adminAuthInput").value = ""; document.getElementById("adminAuthErr").classList.add("hidden"); }
+      else if (adminOpen) {
+        const tab = document.querySelector("[data-tab].active")?.dataset.tab;
+        if (tab && tab !== "tabAttendance") { document.querySelector('[data-tab="tabAttendance"]').click(); }
+        else { document.getElementById("adminPanel").classList.add("hidden"); document.getElementById("employeePortal").classList.remove("hidden"); }
+      } else if (workOpen) {
+        const section = document.querySelector("[data-emp-section].active")?.dataset.empSection;
+        if (section === "salary") {
+          const sub = ["payViewMain", "payViewMedical", "payViewProfile"].find((id) => !document.getElementById(id).classList.contains("hidden"));
+          if (sub && sub !== "payViewMain") window.openPaySubView("payViewMain"); else showEmployeeSection("checkin");
+        } else if (section !== "checkin") showEmployeeSection("checkin");
+        else window.logoutEmployee();
+      }
+      handlingAppBack = false;
+      try { history.pushState({ nefertariApp: true, at: Date.now() }, "", location.href); } catch {}
     });
 
     updateClock();
