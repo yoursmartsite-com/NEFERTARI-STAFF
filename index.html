@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام الحضور والانصراف الذكي — بصمة الوجه والكود الخاص</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 18px 14px 48px;
+    }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .brand p {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      color: var(--text);
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: var(--text);
+    }
+
+    button {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    button:hover {
+      background: #334155;
+    }
+
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    button.primary:hover {
+      background: var(--primary-hover);
+    }
+
+    button.success {
+      background: var(--success);
+      border-color: var(--success);
+      color: #06281e;
+    }
+
+    button.danger {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #fff;
+    }
+
+    button.warning {
+      background: var(--warning);
+      border-color: var(--warning);
+      color: #1f1400;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .pin-box {
+      max-width: 380px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .pin-display {
+      width: 100%;
+      text-align: center;
+      font-size: 1.5rem;
+      letter-spacing: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin: 12px 0;
+    }
+
+    .numpad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .numpad button {
+      padding: 14px;
+      font-size: 1.15rem;
+      border-radius: 12px;
+    }
+
+    .employee-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .camera-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 380px;
+      aspect-ratio: 4 / 3;
+      margin: 0 auto 12px;
+      background: #020617;
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    video, .preview-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .face-oval {
+      position: absolute;
+      width: 56%;
+      height: 76%;
+      border: 2px dashed rgba(59, 130, 246, 0.85);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .status-msg {
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      margin-top: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+
+    .status-msg.ok {
+      border-color: rgba(16, 185, 129, 0.5);
+      background: rgba(16, 185, 129, 0.12);
+    }
+
+    .status-msg.err {
+      border-color: rgba(239, 68, 68, 0.5);
+      background: rgba(239, 68, 68, 0.14);
+    }
+
+    .status-msg.warn {
+      border-color: rgba(245, 158, 11, 0.5);
+      background: rgba(245, 158, 11, 0.14);
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .tabs button.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+
+    .on-duty-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .duty-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .duty-card:hover {
+      border-color: var(--primary);
+    }
+
+    .avatar {
+      width: 54px;
+      height: 54px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    th, td {
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      vertical-align: middle;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      background: var(--surface-2);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    .badge.pending {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fcd34d;
+    }
+
+    .badge.approved {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+    }
+
+    .badge.rejected {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+    }
+
+    input[type="text"], input[type="number"], input[type="password"], input[type="url"], select, textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.9rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.8);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      max-width: 640px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 18px;
+    }
+
+    .compare-box {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 12px 0;
+    }
+
+    .compare-box img {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 24px 14px;
+      color: var(--muted);
+      background: var(--surface-2);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>نظام الحضور والانصراف الذكي</h1>
+        <p id="gpsStatus">جاري فحص الموقع الجغرافي...</p>
+      </div>
+      <div class="header-actions">
+        <span class="pill" id="liveClock">--:--:--</span>
+        <span class="pill" id="syncPill">تخزين محلي</span>
+        <button id="btnOpenAdmin">لوحة الإدارة</button>
+      </div>
+    </header>
+
+    <!-- بوابة الموظفين بالكود الخاص -->
+    <section id="employeePortal">
+      <div id="pinCard" class="card pin-box">
+        <div class="card-title" style="justify-content:center;">دخول الموظف بالكود الخاص</div>
+        <p style="font-size:0.88rem;color:var(--muted);">أدخل الكود المخصص لك من الإدارة للتحقق ببصمة الوجه وتسجيل الحضور أو الانصراف</p>
+
+        <div id="noEmployeesNotice" class="status-msg warn hidden">
+          لا توجد أكواد موظفين مضافة بعد. افتح <strong>لوحة الإدارة</strong> لإضافة الموظفين وتوليد أكوادهم الخاصة.
+        </div>
+
+        <input id="pinInput" class="pin-display" type="password" inputmode="numeric" maxlength="8" placeholder="••••" autocomplete="off" />
+
+        <div class="numpad">
+          <button type="button" data-digit="1">1</button>
+          <button type="button" data-digit="2">2</button>
+          <button type="button" data-digit="3">3</button>
+          <button type="button" data-digit="4">4</button>
+          <button type="button" data-digit="5">5</button>
+          <button type="button" data-digit="6">6</button>
+          <button type="button" data-digit="7">7</button>
+          <button type="button" data-digit="8">8</button>
+          <button type="button" data-digit="9">9</button>
+          <button type="button" id="btnPinClear">مسح</button>
+          <button type="button" data-digit="0">0</button>
+          <button type="button" class="primary" id="btnPinSubmit">دخول</button>
+        </div>
+
+        <div id="pinFeedback" class="status-msg hidden"></div>
+      </div>
+
+      <div id="employeeWorkCard" class="card hidden">
+        <div class="employee-banner">
+          <div>
+            <div style="font-weight:700;font-size:1.05rem;" id="empNameTitle">-</div>
+            <div style="font-size:0.84rem;color:var(--muted);" id="empMetaTitle">-</div>
+          </div>
+          <button id="btnEmpLogout">خروج</button>
+        </div>
+
+        <div class="camera-wrap">
+          <video id="videoEl" autoplay playsinline muted></video>
+          <img id="capturedPreview" class="preview-img hidden" alt="لقطة الوجه" />
+          <div class="face-oval" id="faceOval"></div>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:10px;">
+          <button type="button" id="btnStartCam">تشغيل الكاميرا</button>
+          <button type="button" class="primary" id="btnSnapFace">التقاط بصمة الوجه</button>
+          <label style="margin:0;">
+            <span class="pill" style="display:inline-block;cursor:pointer;">رفع صورة بديلة</span>
+            <input type="file" id="fallbackFileInput" accept="image/*" capture="user" class="hidden" />
+          </label>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;">
+          <button type="button" class="success" id="btnCheckIn" disabled>تسجيل حضور</button>
+          <button type="button" class="warning" id="btnCheckOut" disabled>تسجيل انصراف</button>
+        </div>
+
+        <div id="workFeedback" class="status-msg hidden"></div>
+
+        <div style="margin-top:18px;">
+          <div class="card-title">سجلاتك الأخيرة وحالة الاعتماد</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>النوع</th>
+                  <th>الوقت</th>
+                  <th>التطابق</th>
+                  <th>الموقع</th>
+                  <th>الاعتماد</th>
+                  <th>ملاحظات الإدارة</th>
+                </tr>
+              </thead>
+              <tbody id="empHistoryBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- لوحة الإدارة -->
+    <section id="adminPanel" class="hidden">
+      <div class="card">
+        <div class="card-title">
+          <span>لوحة تحكم الإدارة</span>
+          <button id="btnBackToEmployee">العودة لبوابة الموظفين</button>
+        </div>
+
+        <div class="tabs">
+          <button type="button" class="active" data-tab="tabAttendance">الحضور والصور</button>
+          <button type="button" data-tab="tabEmployees">الموظفون والأكواد</button>
+          <button type="button" data-tab="tabSettings">المقر والأمان والسحابة</button>
+        </div>
+
+        <!-- تبويب الحضور -->
+        <div id="tabAttendance">
+          <div style="margin-bottom:18px;">
+            <div class="card-title">
+              <span>المتواجدون حالياً في العمل</span>
+              <span class="pill" id="onDutyCount">0</span>
+            </div>
+            <div id="onDutyGrid" class="on-duty-grid"></div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:14px;">
+            <div class="field" style="margin-bottom:0;">
+              <label>تصفية حسب حالة الاعتماد</label>
+              <select id="filterApproval">
+                <option value="all">الكل</option>
+                <option value="pending">قيد المراجعة</option>
+                <option value="approved">معتمد</option>
+                <option value="rejected">مرفوض</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:0;display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="primary" id="btnExportCsv">تصدير Excel (CSV)</button>
+              <button type="button" id="btnExportJson">نسخة احتياطية JSON</button>
+              <label style="margin:0;">
+                <span class="pill" style="display:inline-block;cursor:pointer;">استعادة JSON</span>
+                <input type="file" id="importJsonInput" accept="application/json" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>الصورة</th>
+                  <th>الموظف</th>
+                  <th>الكود</th>
+                  <th>النوع</th>
+                  <th>الوقت</th>
+                  <th>التطابق</th>
+                  <th>الموقع</th>
+                  <th>الاعتماد</th>
+                  <th>إجراء</th>
+                </tr>
+              </thead>
+              <tbody id="adminLogsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- تبويب الموظفين -->
+        <div id="tabEmployees" class="hidden">
+          <div class="grid-2" style="margin-bottom:16px;">
+            <div class="field">
+              <label>اسم الموظف</label>
+              <input type="text" id="newEmpName" placeholder="مثال: أحمد محمود" />
+            </div>
+            <div class="field">
+              <label>الكود الخاص (اختياري — يُولّد تلقائياً إذا تُرك فارغاً)</label>
+              <input type="text" id="newEmpPin" inputmode="numeric" maxlength="8" placeholder="مثال: 2045" />
+            </div>
+          </div>
+          <button type="button" class="primary" id="btnAddEmployee" style="margin-bottom:18px;">إضافة موظف وتوليد كود</button>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>البصمة المرجعية</th>
+                  <th>الاسم</th>
+                  <th>الكود</th>
+                  <th>الحالة</th>
+                  <th>إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="employeesTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- تبويب الإعدادات -->
+        <div id="tabSettings" class="hidden">
+          <div class="grid-2">
+            <div class="field">
+              <label>خط العرض لمقر العمل (Latitude)</label>
+              <input type="number" step="any" id="setLat" placeholder="29.9668" />
+            </div>
+            <div class="field">
+              <label>خط الطول لمقر العمل (Longitude)</label>
+              <input type="number" step="any" id="setLng" placeholder="31.2497" />
+            </div>
+            <div class="field">
+              <label>نطاق السماح بالمتر (Geofence Radius)</label>
+              <input type="number" id="setRadius" min="10" max="50000" value="250" />
+            </div>
+            <div class="field">
+              <label>الحد الأدنى لنسبة التطابق (%)</label>
+              <input type="number" id="setThreshold" min="10" max="99" value="65" />
+            </div>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+            <button type="button" id="btnUseCurrentGps">تحديد إحداثيات موقعي الحالي</button>
+            <label class="pill" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+              <input type="checkbox" id="setBlockOutside" /> منع التسجيل خارج المقر
+            </label>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label>الرقم السري للوحة الإدارة (PIN)</label>
+              <input type="password" id="setAdminPin" maxlength="8" value="1234" />
+            </div>
+            <div class="field">
+              <label>رابط Firebase Realtime Database (اختياري)</label>
+              <input type="url" id="setFirebaseUrl" placeholder="https://your-project-default-rtdb.firebaseio.com" />
+            </div>
+          </div>
+
+          <button type="button" class="primary" id="btnSaveSettings">حفظ الإعدادات</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- نافذة دخول المدير -->
+  <div id="adminPinModal" class="modal-backdrop">
+    <div class="modal" style="max-width:360px;text-align:center;">
+      <div class="card-title" style="justify-content:center;">رقم الدخول الإداري</div>
+      <input type="password" id="adminAuthInput" class="pin-display" inputmode="numeric" maxlength="8" placeholder="••••" />
+      <div style="display:flex;gap:10px;justify-content:center;">
+        <button type="button" class="primary" id="btnConfirmAdminPin">دخول</button>
+        <button type="button" id="btnCancelAdminPin">إلغاء</button>
+      </div>
+      <div id="adminAuthErr" class="status-msg err hidden">الرقم السري غير صحيح</div>
+    </div>
+  </div>
+
+  <!-- نافذة مقارنة الوجهين والاعتماد -->
+  <div id="inspectModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="card-title">
+        <span id="inspectTitle">فحص ومقارنة الوجهين</span>
+        <button type="button" id="btnCloseInspect">إغلاق</button>
+      </div>
+      <div class="compare-box">
+        <div>
+          <label>البصمة المرجعية المعتمدة</label>
+          <img id="inspectRefImg" alt="البصمة المرجعية" />
+        </div>
+        <div>
+          <label>اللقطة الحية وقت التسجيل</label>
+          <img id="inspectLiveImg" alt="اللقطة الحية" />
+        </div>
+      </div>
+      <div id="inspectMeta" style="font-size:0.88rem;color:var(--muted);margin-bottom:12px;"></div>
+      <div class="field">
+        <label>ملاحظات الإدارة / سبب الرفض</label>
+        <textarea id="inspectNote" rows="2" placeholder="اكتب ملاحظة تظهر للموظف..."></textarea>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;">
+        <button type="button" class="success" id="btnApproveLog">اعتماد البصمة</button>
+        <button type="button" class="danger" id="btnRejectLog">رفض البصمة</button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="workCanvas" width="160" height="120" class="hidden"></canvas>
+
+  <script>
+    const STORAGE_KEY = "smart_face_attendance_v1";
+
+    const defaultState = {
+      employees: [],
+      logs: [],
+      settings: {
+        lat: null,
+        lng: null,
+        radius: 250,
+        threshold: 65,
+        blockOutside: false,
+        adminPin: "1234",
+        firebaseUrl: ""
+      }
+    };
+
+    let state = loadState();
+    let currentEmployee = null;
+    let currentCaptureDataUrl = null;
+    let currentSimilarity = null;
+    let currentCoords = null;
+    let videoStream = null;
+    let inspectingLogId = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        return {
+          employees: Array.isArray(parsed.employees) ? parsed.employees : [],
+          logs: Array.isArray(parsed.logs) ? parsed.logs : [],
+          settings: { ...defaultState.settings, ...(parsed.settings || {}) }
+        };
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      syncFirebaseIfConfigured();
+    }
+
+    async function syncFirebaseIfConfigured() {
+      const baseUrl = (state.settings.firebaseUrl || "").trim().replace(/\/+$/, "");
+      const pill = document.getElementById("syncPill");
+      if (!baseUrl) {
+        pill.textContent = "تخزين محلي";
+        return;
+      }
+      try {
+        await fetch(`${baseUrl}/attendance_system.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ updatedAt: Date.now(), logs: state.logs, employees: state.employees })
+        });
+        pill.textContent = "مرتبط بـ Firebase";
+      } catch {
+        pill.textContent = "Firebase (غير متصل)";
+      }
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById("liveClock").textContent = now.toLocaleTimeString("ar-EG");
+    }
+
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    function checkGps() {
+      const el = document.getElementById("gpsStatus");
+      if (!navigator.geolocation) {
+        el.textContent = "المتصفح لا يدعم تحديد الموقع الجغرافي (GPS)";
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          currentCoords = {
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            accuracy: Math.round(pos.coords.accuracy || 0)
+          };
+          if (state.settings.lat != null && state.settings.lng != null) {
+            const dist = haversineMeters(
+              currentCoords.lat,
+              currentCoords.lng,
+              Number(state.settings.lat),
+              Number(state.settings.lng)
+            );
+            const inside = dist <= Number(state.settings.radius || 250);
+            el.textContent = `الموقع: ${inside ? "داخل النطاق" : "خارج النطاق"} (${dist}م من المقر)`;
+          } else {
+            el.textContent = `الموقع الجغرافي متاح (دقة ~${currentCoords.accuracy}م) — لم يُحدّد مقر بعد`;
+          }
+        },
+        () => {
+          el.textContent = "تعذر تحديد الموقع الجغرافي (تأكد من تفعيل GPS والصلاحية)";
+        },
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    }
+
+    function computeImageSimilarity(img1Src, img2Src) {
+      return new Promise((resolve) => {
+        const i1 = new Image();
+        const i2 = new Image();
+        let loaded = 0;
+        const onLoad = () => {
+          loaded++;
+          if (loaded < 2) return;
+          const c1 = document.createElement("canvas");
+          const c2 = document.createElement("canvas");
+          c1.width = c2.width = 32;
+          c1.height = c2.height = 32;
+          const ctx1 = c1.getContext("2d");
+          const ctx2 = c2.getContext("2d");
+          ctx1.drawImage(i1, 0, 0, 32, 32);
+          ctx2.drawImage(i2, 0, 0, 32, 32);
+          const d1 = ctx1.getImageData(0, 0, 32, 32).data;
+          const d2 = ctx2.getImageData(0, 0, 32, 32).data;
+          let diffSum = 0;
+          const pixels = 32 * 32;
+          for (let i = 0; i < d1.length; i += 4) {
+            const g1 = 0.299 * d1[i] + 0.587 * d1[i + 1] + 0.114 * d1[i + 2];
+            const g2 = 0.299 * d2[i] + 0.587 * d2[i + 1] + 0.114 * d2[i + 2];
+            diffSum += Math.abs(g1 - g2);
+          }
+          const avgDiff = diffSum / pixels;
+          const score = Math.max(0, Math.min(99, Math.round(100 - (avgDiff / 255) * 140)));
+          resolve(score);
+        };
+        i1.onload = i2.onload = onLoad;
+        i1.src = img1Src;
+        i2.src = img2Src;
+      });
+    }
+
+    function showFeedback(id, msg, type = "") {
+      const box = document.getElementById(id);
+      box.textContent = msg;
+      box.className = `status-msg ${type}`;
+      box.classList.remove("hidden");
+    }
+
+    function refreshPinScreenState() {
+      const notice = document.getElementById("noEmployeesNotice");
+      if (state.employees.length === 0) {
+        notice.classList.remove("hidden");
+      } else {
+        notice.classList.add("hidden");
+      }
+    }
+
+    // لوحة أرقام الموظف
+    document.querySelectorAll("[data-digit]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const inp = document.getElementById("pinInput");
+        if (inp.value.length < 8) {
+          inp.value += btn.dataset.digit;
+        }
+      });
+    });
+
+    document.getElementById("btnPinClear").addEventListener("click", () => {
+      document.getElementById("pinInput").value = "";
+      document.getElementById("pinFeedback").classList.add("hidden");
+    });
+
+    document.getElementById("btnPinSubmit").addEventListener("click", () => {
+      const pin = document.getElementById("pinInput").value.trim();
+      if (!pin) {
+        showFeedback("pinFeedback", "يرجى إدخال الكود الخاص بك أولاً.", "err");
+        return;
+      }
+      const emp = state.employees.find((e) => e.pin === pin);
+      if (!emp) {
+        showFeedback("pinFeedback", "الكود غير صحيح أو غير مسجل.", "err");
+        return;
+      }
+      if (emp.active === false) {
+        showFeedback("pinFeedback", "هذا الحساب موقوف مؤقتاً من الإدارة.", "err");
+        return;
+      }
+      openEmployeeWorkscreen(emp);
+    });
+
+    function openEmployeeWorkscreen(emp) {
+      currentEmployee = emp;
+      currentCaptureDataUrl = null;
+      currentSimilarity = null;
+      document.getElementById("pinCard").classList.add("hidden");
+      document.getElementById("employeeWorkCard").classList.remove("hidden");
+      document.getElementById("empNameTitle").textContent = `${emp.name} (كود: ${emp.pin})`;
+      document.getElementById("empMetaTitle").textContent = emp.faceRef
+        ? "بصمة الوجه مسجلة — التقط صورة للمطابقة"
+        : "أول تسجيل دخول — التقط صورة لتسجيل بصمتك المرجعية";
+
+      document.getElementById("capturedPreview").classList.add("hidden");
+      document.getElementById("videoEl").classList.remove("hidden");
+      document.getElementById("btnCheckIn").disabled = true;
+      document.getElementById("btnCheckOut").disabled = true;
+      document.getElementById("workFeedback").classList.add("hidden");
+      renderEmployeeHistory();
+      startCamera();
+    }
+
+    async function startCamera() {
+      stopCamera();
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showFeedback("workFeedback", "الكاميرا غير مدعومة في هذا المتصفح؛ يمكنك استخدام زر رفع صورة بديلة.", "warn");
+          return;
+        }
+        videoStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user" },
+          audio: false
+        });
+        const video = document.getElementById("videoEl");
+        video.srcObject = videoStream;
+        video.classList.remove("hidden");
+        document.getElementById("capturedPreview").classList.add("hidden");
+      } catch {
+        showFeedback("workFeedback", "تعذر فتح الكاميرا (تحقق من صلاحية الكاميرا أو استخدم رفع صورة بديلة).", "warn");
+      }
+    }
+
+    function stopCamera() {
+      if (videoStream) {
+        videoStream.getTracks().forEach((t) => t.stop());
+        videoStream = null;
+      }
+    }
+
+    document.getElementById("btnStartCam").addEventListener("click", startCamera);
+
+    document.getElementById("btnSnapFace").addEventListener("click", async () => {
+      const video = document.getElementById("videoEl");
+      if (!video.srcObject) {
+        showFeedback("workFeedback", "الكاميرا غير نشطة. اضغط تشغيل الكاميرا أو ارفع صورة بديلة.", "warn");
+        return;
+      }
+      const canvas = document.getElementById("workCanvas");
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
+      await handleCapturedImage(dataUrl);
+    });
+
+    document.getElementById("fallbackFileInput").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        await handleCapturedImage(reader.result);
+      };
+      reader.readAsDataURL(file);
+      e.target.value = "";
+    });
+
+    async function handleCapturedImage(dataUrl) {
+      currentCaptureDataUrl = dataUrl;
+      const prev = document.getElementById("capturedPreview");
+      prev.src = dataUrl;
+      prev.classList.remove("hidden");
+      document.getElementById("videoEl").classList.add("hidden");
+
+      const empIdx = state.employees.findIndex((x) => x.id === currentEmployee.id);
+      if (empIdx === -1) return;
+
+      if (!state.employees[empIdx].faceRef) {
+        state.employees[empIdx].faceRef = dataUrl;
+        currentEmployee = state.employees[empIdx];
+        currentSimilarity = 100;
+        saveState();
+        document.getElementById("empMetaTitle").textContent = "تم حفظ بصمتك المرجعية بنجاح";
+        showFeedback("workFeedback", "تم تسجيل بصمة الوجه المرجعية لأول مرة. يمكنك الآن تسجيل الحضور أو الانصراف.", "ok");
+        document.getElementById("btnCheckIn").disabled = false;
+        document.getElementById("btnCheckOut").disabled = false;
+        return;
+      }
+
+      const sim = await computeImageSimilarity(state.employees[empIdx].faceRef, dataUrl);
+      currentSimilarity = sim;
+      const minSim = Number(state.settings.threshold || 65);
+      if (sim < minSim) {
+        showFeedback("workFeedback", `نسبة التطابق (${sim}%) أقل من الحد المطلوب (${minSim}%). أعد المحاولة في إضاءة واضحة.`, "err");
+        document.getElementById("btnCheckIn").disabled = true;
+        document.getElementById("btnCheckOut").disabled = true;
+      } else {
+        showFeedback("workFeedback", `تم التحقق من بصمة الوجه بنجاح — نسبة التطابق: ${sim}%`, "ok");
+        document.getElementById("btnCheckIn").disabled = false;
+        document.getElementById("btnCheckOut").disabled = false;
+      }
+    }
+
+    function recordAttendance(type) {
+      if (!currentEmployee || !currentCaptureDataUrl) return;
+
+      if (state.settings.blockOutside && state.settings.lat != null && state.settings.lng != null) {
+        if (!currentCoords) {
+          showFeedback("workFeedback", "الموقع الجغرافي مطلوب لإتمام التسجيل داخل المقر.", "err");
+          return;
+        }
+        const dist = haversineMeters(
+          currentCoords.lat,
+          currentCoords.lng,
+          Number(state.settings.lat),
+          Number(state.settings.lng)
+        );
+        if (dist > Number(state.settings.radius || 250)) {
+          showFeedback("workFeedback", `أنت خارج نطاق المقر المسموح (${dist}م). تم منع التسجيل.`, "err");
+          return;
+        }
+      }
+
+      const locText = currentCoords
+        ? `${currentCoords.lat.toFixed(5)}, ${currentCoords.lng.toFixed(5)}`
+        : "غير متاح";
+
+      const entry = {
+        id: "log_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        empId: currentEmployee.id,
+        empName: currentEmployee.name,
+        pin: currentEmployee.pin,
+        type,
+        timestamp: new Date().toISOString(),
+        similarity: currentSimilarity ?? 0,
+        location: locText,
+        photo: currentCaptureDataUrl,
+        approval: "pending",
+        adminNote: ""
+      };
+
+      state.logs.unshift(entry);
+      saveState();
+      currentCaptureDataUrl = null;
+      document.getElementById("btnCheckIn").disabled = true;
+      document.getElementById("btnCheckOut").disabled = true;
+
+      showFeedback(
+        "workFeedback",
+        `تم تسجيل ${type === "in" ? "الحضور" : "الانصراف"} بنجاح (بانتظار اعتماد الإدارة).`,
+        "ok"
+      );
+      renderEmployeeHistory();
+      startCamera();
+    }
+
+    document.getElementById("btnCheckIn").addEventListener("click", () => recordAttendance("in"));
+    document.getElementById("btnCheckOut").addEventListener("click", () => recordAttendance("out"));
+
+    document.getElementById("btnEmpLogout").addEventListener("click", () => {
+      stopCamera();
+      currentEmployee = null;
+      document.getElementById("pinInput").value = "";
+      document.getElementById("employeeWorkCard").classList.add("hidden");
+      document.getElementById("pinCard").classList.remove("hidden");
+      refreshPinScreenState();
+    });
+
+    function renderEmployeeHistory() {
+      if (!currentEmployee) return;
+      const tbody = document.getElementById("empHistoryBody");
+      const myLogs = state.logs.filter((l) => l.empId === currentEmployee.id).slice(0, 20);
+      if (myLogs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);">لا توجد سجلات بعد</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = myLogs
+        .map((l) => {
+          const badgeMap = {
+            pending: `<span class="badge pending">قيد المراجعة</span>`,
+            approved: `<span class="badge approved">معتمد</span>`,
+            rejected: `<span class="badge rejected">مرفوض</span>`
+          };
+          return `
+            <tr>
+              <td>${l.type === "in" ? "حضور" : "انصراف"}</td>
+              <td>${new Date(l.timestamp).toLocaleString("ar-EG")}</td>
+              <td>${l.similarity}%</td>
+              <td>${l.location}</td>
+              <td>${badgeMap[l.approval] || badgeMap.pending}</td>
+              <td>${l.adminNote || "-"}</td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    // دخول لوحة الإدارة
+    document.getElementById("btnOpenAdmin").addEventListener("click", () => {
+      document.getElementById("adminAuthInput").value = "";
+      document.getElementById("adminAuthErr").classList.add("hidden");
+      document.getElementById("adminPinModal").classList.add("open");
+    });
+
+    document.getElementById("btnCancelAdminPin").addEventListener("click", () => {
+      document.getElementById("adminPinModal").classList.remove("open");
+    });
+
+    document.getElementById("btnConfirmAdminPin").addEventListener("click", () => {
+      const code = document.getElementById("adminAuthInput").value.trim();
+      if (code !== String(state.settings.adminPin || "1234")) {
+        document.getElementById("adminAuthErr").classList.remove("hidden");
+        return;
+      }
+      stopCamera();
+      document.getElementById("adminPinModal").classList.remove("open");
+      document.getElementById("employeePortal").classList.add("hidden");
+      document.getElementById("adminPanel").classList.remove("hidden");
+      loadSettingsForm();
+      renderAdminPanel();
+    });
+
+    document.getElementById("btnBackToEmployee").addEventListener("click", () => {
+      document.getElementById("adminPanel").classList.add("hidden");
+      document.getElementById("employeePortal").classList.remove("hidden");
+      document.getElementById("pinInput").value = "";
+      document.getElementById("employeeWorkCard").classList.add("hidden");
+      document.getElementById("pinCard").classList.remove("hidden");
+      refreshPinScreenState();
+    });
+
+    // تبويبات الإدارة
+    document.querySelectorAll("[data-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-tab]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.dataset.tab;
+        ["tabAttendance", "tabEmployees", "tabSettings"].forEach((id) => {
+          document.getElementById(id).classList.toggle("hidden", id !== target);
+        });
+      });
+    });
+
+    function getOnDutyList() {
+      const latestByEmp = new Map();
+      [...state.logs]
+        .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp))
+        .forEach((l) => {
+          latestByEmp.set(l.empId, l);
+        });
+      return [...latestByEmp.values()].filter((l) => l.type === "in");
+    }
+
+    function renderAdminPanel() {
+      const onDuty = getOnDutyList();
+      document.getElementById("onDutyCount").textContent = onDuty.length;
+      const grid = document.getElementById("onDutyGrid");
+
+      if (onDuty.length === 0) {
+        grid.innerHTML = `<div class="empty-state">لا يوجد موظفون مسجلون حضور حالياً</div>`;
+      } else {
+        grid.innerHTML = onDuty
+          .map(
+            (l) => `
+          <div class="duty-card" onclick="openInspectModal('${l.id}')">
+            <img class="avatar" src="${l.photo || ""}" alt="${l.empName}" />
+            <div>
+              <div style="font-weight:700;">${l.empName}</div>
+              <div style="font-size:0.78rem;color:var(--muted);">كود: ${l.pin} • ${new Date(l.timestamp).toLocaleTimeString("ar-EG")}</div>
+              <div style="font-size:0.78rem;color:var(--success);">تطابق ${l.similarity}%</div>
+            </div>
+          </div>
+        `
+          )
+          .join("");
+      }
+
+      const filterVal = document.getElementById("filterApproval").value;
+      const tbody = document.getElementById("adminLogsBody");
+      const filtered = state.logs.filter((l) => filterVal === "all" || l.approval === filterVal);
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--muted);">لا توجد سجلات مطابقة</td></tr>`;
+      } else {
+        const badgeMap = {
+          pending: `<span class="badge pending">قيد المراجعة</span>`,
+          approved: `<span class="badge approved">معتمد</span>`,
+          rejected: `<span class="badge rejected">مرفوض</span>`
+        };
+        tbody.innerHTML = filtered
+          .map(
+            (l) => `
+          <tr>
+            <td><img class="avatar" src="${l.photo || ""}" alt="${l.empName}" onclick="openInspectModal('${l.id}')" style="cursor:pointer;" /></td>
+            <td>${l.empName}</td>
+            <td>${l.pin}</td>
+            <td>${l.type === "in" ? "حضور" : "انصراف"}</td>
+            <td>${new Date(l.timestamp).toLocaleString("ar-EG")}</td>
+            <td>${l.similarity}%</td>
+            <td>${l.location}</td>
+            <td>${badgeMap[l.approval] || badgeMap.pending}</td>
+            <td><button type="button" onclick="openInspectModal('${l.id}')">فحص</button></td>
+          </tr>
+        `
+          )
+          .join("");
+      }
+
+      renderEmployeesTable();
+    }
+
+    document.getElementById("filterApproval").addEventListener("change", renderAdminPanel);
+
+    function renderEmployeesTable() {
+      const tbody = document.getElementById("employeesTableBody");
+      if (state.employees.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);">لم تتم إضافة موظفين بعد</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = state.employees
+        .map((emp) => {
+          const waText = encodeURIComponent(`مرحباً ${emp.name}، كود الدخول الخاص بك لنظام الحضور هو: ${emp.pin}`);
+          return `
+            <tr>
+              <td><img class="avatar" src="${emp.faceRef || ""}" alt="${emp.name}" /></td>
+              <td>${emp.name}</td>
+              <td><strong>${emp.pin}</strong></td>
+              <td>${emp.active === false ? "موقوف" : "نشط"}</td>
+              <td style="display:flex;flex-wrap:wrap;gap:6px;">
+                <a class="pill" href="https://wa.me/?text=${waText}" target="_blank" rel="noopener">واتساب</a>
+                <button type="button" onclick="resetEmployeeFace('${emp.id}')">إعادة البصمة</button>
+                <button type="button" onclick="toggleEmployeeActive('${emp.id}')">${emp.active === false ? "تفعيل" : "إيقاف"}</button>
+                <button type="button" class="danger" onclick="deleteEmployee('${emp.id}')">حذف</button>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    document.getElementById("btnAddEmployee").addEventListener("click", () => {
+      const nameInp = document.getElementById("newEmpName");
+      const pinInp = document.getElementById("newEmpPin");
+      const name = nameInp.value.trim();
+      if (!name) {
+        alert("يرجى كتابة اسم الموظف");
+        return;
+      }
+      let pin = pinInp.value.trim();
+      if (!pin) {
+        pin = String(Math.floor(1000 + Math.random() * 9000));
+      }
+      if (state.employees.some((e) => e.pin === pin)) {
+        alert("هذا الكود مستخدم بالفعل، اختر كوداً آخر");
+        return;
+      }
+      state.employees.push({
+        id: "emp_" + Date.now(),
+        name,
+        pin,
+        faceRef: null,
+        active: true
+      });
+      saveState();
+      nameInp.value = "";
+      pinInp.value = "";
+      renderEmployeesTable();
+      refreshPinScreenState();
+    });
+
+    window.resetEmployeeFace = (empId) => {
+      const emp = state.employees.find((e) => e.id === empId);
+      if (!emp) return;
+      emp.faceRef = null;
+      saveState();
+      renderEmployeesTable();
+    };
+
+    window.toggleEmployeeActive = (empId) => {
+      const emp = state.employees.find((e) => e.id === empId);
+      if (!emp) return;
+      emp.active = emp.active === false ? true : false;
+      saveState();
+      renderEmployeesTable();
+    };
+
+    window.deleteEmployee = (empId) => {
+      if (!confirm("هل تريد حذف هذا الموظف؟")) return;
+      state.employees = state.employees.filter((e) => e.id !== empId);
+      saveState();
+      renderEmployeesTable();
+      refreshPinScreenState();
+    };
+
+    // فحص ومقارنة الوجهين
+    window.openInspectModal = (logId) => {
+      const log = state.logs.find((l) => l.id === logId);
+      if (!log) return;
+      inspectingLogId = logId;
+      const emp = state.employees.find((e) => e.id === log.empId);
+      document.getElementById("inspectTitle").textContent = `${log.empName} — ${log.type === "in" ? "حضور" : "انصراف"}`;
+      document.getElementById("inspectRefImg").src = emp?.faceRef || "";
+      document.getElementById("inspectLiveImg").src = log.photo || "";
+      document.getElementById("inspectMeta").textContent =
+        `الوقت: ${new Date(log.timestamp).toLocaleString("ar-EG")} | نسبة التطابق: ${log.similarity}% | الموقع: ${log.location}`;
+      document.getElementById("inspectNote").value = log.adminNote || "";
+      document.getElementById("inspectModal").classList.add("open");
+    };
+
+    document.getElementById("btnCloseInspect").addEventListener("click", () => {
+      document.getElementById("inspectModal").classList.remove("open");
+      inspectingLogId = null;
+    });
+
+    function setLogApproval(status) {
+      if (!inspectingLogId) return;
+      const log = state.logs.find((l) => l.id === inspectingLogId);
+      if (!log) return;
+      log.approval = status;
+      log.adminNote = document.getElementById("inspectNote").value.trim();
+      saveState();
+      document.getElementById("inspectModal").classList.remove("open");
+      renderAdminPanel();
+    }
+
+    document.getElementById("btnApproveLog").addEventListener("click", () => setLogApproval("approved"));
+    document.getElementById("btnRejectLog").addEventListener("click", () => setLogApproval("rejected"));
+
+    // الإعدادات
+    function loadSettingsForm() {
+      document.getElementById("setLat").value = state.settings.lat ?? "";
+      document.getElementById("setLng").value = state.settings.lng ?? "";
+      document.getElementById("setRadius").value = state.settings.radius ?? 250;
+      document.getElementById("setThreshold").value = state.settings.threshold ?? 65;
+      document.getElementById("setBlockOutside").checked = Boolean(state.settings.blockOutside);
+      document.getElementById("setAdminPin").value = state.settings.adminPin ?? "1234";
+      document.getElementById("setFirebaseUrl").value = state.settings.firebaseUrl ?? "";
+    }
+
+    document.getElementById("btnUseCurrentGps").addEventListener("click", () => {
+      if (!currentCoords) {
+        alert("الموقع الحالي غير متاح بعد، تأكد من تفعيل GPS");
+        return;
+      }
+      document.getElementById("setLat").value = currentCoords.lat;
+      document.getElementById("setLng").value = currentCoords.lng;
+    });
+
+    document.getElementById("btnSaveSettings").addEventListener("click", () => {
+      const latRaw = document.getElementById("setLat").value.trim();
+      const lngRaw = document.getElementById("setLng").value.trim();
+      state.settings.lat = latRaw === "" ? null : Number(latRaw);
+      state.settings.lng = lngRaw === "" ? null : Number(lngRaw);
+      state.settings.radius = Number(document.getElementById("setRadius").value || 250);
+      state.settings.threshold = Number(document.getElementById("setThreshold").value || 65);
+      state.settings.blockOutside = document.getElementById("setBlockOutside").checked;
+      const newPin = document.getElementById("setAdminPin").value.trim();
+      if (newPin) state.settings.adminPin = newPin;
+      state.settings.firebaseUrl = document.getElementById("setFirebaseUrl").value.trim();
+      saveState();
+      checkGps();
+      alert("تم حفظ الإعدادات بنجاح");
+    });
+
+    // تصدير واستيراد
+    document.getElementById("btnExportCsv").addEventListener("click", () => {
+      const rows = [["الاسم", "الكود", "النوع", "الوقت", "نسبة التطابق", "الموقع", "الاعتماد", "ملاحظات"]];
+      state.logs.forEach((l) => {
+        rows.push([
+          l.empName,
+          l.pin,
+          l.type === "in" ? "حضور" : "انصراف",
+          new Date(l.timestamp).toLocaleString("ar-EG"),
+          `${l.similarity}%`,
+          l.location,
+          l.approval,
+          l.adminNote || ""
+        ]);
+      });
+      const csv = "\uFEFF" + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `attendance_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("btnExportJson").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `attendance_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("importJsonInput").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          state = {
+            employees: Array.isArray(data.employees) ? data.employees : [],
+            logs: Array.isArray(data.logs) ? data.logs : [],
+            settings: { ...defaultState.settings, ...(data.settings || {}) }
+          };
+          saveState();
+          renderAdminPanel();
+          refreshPinScreenState();
+          alert("تمت استعادة النسخة الاحتياطية بنجاح");
+        } catch {
+          alert("ملف JSON غير صالح");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    updateClock();
+    setInterval(updateClock, 1000);
+    refreshPinScreenState();
+    checkGps();
+    syncFirebaseIfConfigured();
+  </script>
+</body>
+</html>
