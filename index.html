@@ -53,7 +53,7 @@
     .status-msg.ok { border-color: rgba(16, 185, 129, 0.5); background: rgba(16, 185, 129, 0.12); color: #a7f3d0; }
     .status-msg.err { border-color: rgba(239, 68, 68, 0.5); background: rgba(239, 68, 68, 0.14); color: #fecaca; }
     .status-msg.warn { border-color: rgba(245, 158, 11, 0.5); background: rgba(245, 158, 11, 0.14); color: #fde68a; }
-    .employee-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 14px 0; position: sticky; top: 8px; z-index: 5; background: var(--surface); padding: 8px; border-radius: 14px; border: 1px solid var(--border); }
+    .employee-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 14px 0; position: sticky; top: 8px; z-index: 5; background: var(--surface); padding: 8px; border-radius: 14px; border: 1px solid var(--border); }
     .employee-tabs button { min-width: 0; padding: 10px 6px; font-size: 0.86rem; }
     .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
     .tabs button.active, .employee-tabs button.active { background: var(--primary); border-color: var(--primary); color: #fff; }
@@ -196,6 +196,7 @@
           <button type="button" class="active" data-emp-section="checkin">تسجيل الحضور</button>
           <button type="button" data-emp-section="attendance">سجل الحضور</button>
           <button type="button" data-emp-section="salary">مرتبي</button>
+          <button type="button" data-emp-section="leave">طلب إجازة</button>
         </nav>
 
         <!-- القسم 1: تسجيل الحضور والانصراف -->
@@ -403,6 +404,18 @@
             </div>
           </div>
         </section>
+        <section id="employeeLeaveSection" class="card hidden">
+          <div class="card-title">طلب إجازة</div>
+          <div class="pay-info-banner">حدد يوم الإجازة أو الفترة المطلوبة، وسيظهر الطلب للإدارة للموافقة أو الرفض.</div>
+          <div class="grid-2">
+            <div class="field"><label for="leaveStartDate">من يوم</label><input type="date" id="leaveStartDate" /></div>
+            <div class="field"><label for="leaveEndDate">إلى يوم</label><input type="date" id="leaveEndDate" /></div>
+          </div>
+          <div class="field"><label for="leaveReason">سبب الإجازة</label><textarea id="leaveReason" rows="3" placeholder="اكتب سبب طلب الإجازة"></textarea></div>
+          <button type="button" class="pay-red-btn" id="btnSubmitLeave">إرسال طلب الإجازة</button>
+          <div id="leaveFeedback" class="status-msg hidden"></div>
+          <div class="pay-white-card" style="margin-top:14px;"><div class="pay-sec-title">طلباتي وحالة الموافقة</div><div id="employeeLeaveList"></div></div>
+        </section>
       </div>
     </section>
 
@@ -417,8 +430,11 @@
           <button type="button" class="active" data-tab="tabAttendance">الحضور والصور</button>
           <button type="button" data-tab="tabEmployees">الموظفون والأكواد</button>
           <button type="button" data-tab="tabPayrollAdmin">بوابة الرواتب والملفات</button>
+          <button type="button" data-tab="tabLeaves">طلبات الإجازات</button>
           <button type="button" data-tab="tabSettings">المقر والسحابة</button>
         </div>
+
+        <div id="tabLeaves" class="hidden"><div class="card-title">طلبات الإجازات الواردة</div><div id="adminLeaveRequests"></div></div>
 
         <!-- تبويب 1: الحضور -->
         <div id="tabAttendance">
@@ -722,6 +738,7 @@
     const defaultState = {
       employees: [demoEmployee],
       logs: [],
+      leaves: [],
       settings: {
         lat: null,
         lng: null,
@@ -754,6 +771,7 @@
         return {
           employees: Array.isArray(parsed.employees) && parsed.employees.length ? parsed.employees : JSON.parse(JSON.stringify(defaultState.employees)),
           logs: Array.isArray(parsed.logs) ? parsed.logs.map((log) => log && log.approval === "pending" ? { ...log, approval: "approved", adminNote: log.adminNote || "اعتماد تلقائي بعد التحقق من الموقع" } : log) : [],
+          leaves: Array.isArray(parsed.leaves) ? parsed.leaves : [],
           settings: { ...defaultState.settings, ...(parsed.settings || {}) }
         };
       } catch {
@@ -787,7 +805,7 @@
         const response = await fetch(`${baseUrl}/attendance_system.json`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ updatedAt: Date.now(), logs: state.logs, employees: state.employees })
+          body: JSON.stringify({ updatedAt: Date.now(), logs: state.logs, employees: state.employees, leaves: state.leaves || [] })
         });
         if (!response.ok) throw new Error("HTTP " + response.status);
         pill.textContent = "تمت المزامنة";
@@ -815,6 +833,13 @@
           const logById = new Map((Array.isArray(remote.logs) ? remote.logs : []).map((log) => [String(log.id), log && log.approval === "pending" ? { ...log, approval: "approved", adminNote: log.adminNote || "اعتماد تلقائي بعد التحقق من الموقع" } : log]));
           state.logs.forEach((log) => logById.set(String(log.id), log));
           state.logs = [...logById.values()];
+        }
+        if (remote && Array.isArray(remote.leaves)) {
+          const leaveById = new Map(remote.leaves.map((x) => [String(x.id), x]));
+          (state.leaves || []).forEach((x) => leaveById.set(String(x.id), x));
+          state.leaves = [...leaveById.values()];
+        }
+        if (remote) {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           renderEmployeesCards();
           renderAdminPanel();
@@ -977,6 +1002,7 @@
       document.getElementById("employeeCheckinSection").classList.toggle("hidden", section !== "checkin");
       document.getElementById("employeeAttendanceSection").classList.toggle("hidden", section !== "attendance");
       document.getElementById("employeeSalarySection").classList.toggle("hidden", section !== "salary");
+      document.getElementById("employeeLeaveSection").classList.toggle("hidden", section !== "leave");
       document.querySelectorAll("[data-emp-section]").forEach((btn) => btn.classList.toggle("active", btn.dataset.empSection === section));
       if (section === "checkin") startCamera();
       else stopCamera();
@@ -985,6 +1011,7 @@
         openPaySubView("payViewMain");
         renderEmployeePayroll();
       }
+      if (section === "leave") renderEmployeeLeaveRequests();
     }
 
     document.querySelectorAll("[data-emp-section]").forEach((btn) => {
@@ -1411,10 +1438,11 @@
         document.querySelectorAll("[data-tab]").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         const target = btn.dataset.tab;
-        ["tabAttendance", "tabEmployees", "tabPayrollAdmin", "tabSettings"].forEach((id) => {
+        ["tabAttendance", "tabEmployees", "tabPayrollAdmin", "tabLeaves", "tabSettings"].forEach((id) => {
           document.getElementById(id).classList.toggle("hidden", id !== target);
         });
         if (target === "tabPayrollAdmin") renderAdminPayrollSection();
+        if (target === "tabLeaves") renderAdminLeaveRequests();
       });
     });
 
@@ -1441,6 +1469,7 @@
         : filtered.map((l) => `<tr><td><img class="avatar" src="${l.photo || ""}" alt="${l.empName}" onclick="openInspectModal('${l.id}')" style="cursor:pointer;" /></td><td>${l.empName}</td><td>${l.pin}</td><td>${l.type === "in" ? "حضور" : "انصراف"}</td><td>${new Date(l.timestamp).toLocaleString("ar-EG")}</td><td>${l.similarity}%</td><td>${l.location}</td><td>${badgeMap[l.approval] || badgeMap.approved}${l.type === "in" && l.lateMinutes ? `<div style="color:#fca5a5;font-size:.75rem;margin-top:4px;">تأخير ${l.lateMinutes} د — خصم ${(l.lateDeduction || 0).toFixed(2)} ج</div>` : l.type === "out" && l.earlyMinutes ? `<div style="color:#fcd34d;font-size:.75rem;margin-top:4px;">انصراف مبكر ${l.earlyMinutes} د</div>` : ""}</td><td><button type="button" onclick="openInspectModal('${l.id}')">فحص</button></td></tr>`).join("");
 
       renderEmployeesCards();
+      renderAdminLeaveRequests();
     }
 
     document.getElementById("filterApproval").addEventListener("change", renderAdminPanel);
@@ -1677,6 +1706,77 @@
       a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
       a.download = `payroll_${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
+    });
+
+    // Leave requests: employee submission and admin decisions
+    function leaveStatusBadge(status) {
+      if (status === "approved") return '<span class="badge approved">مقبول</span>';
+      if (status === "rejected") return '<span class="badge rejected">مرفوض</span>';
+      return '<span class="badge pending">قيد المراجعة</span>';
+    }
+    function escapeHtml(value) {
+      return String(value == null ? "" : value).replace(/[&<>"']/g, function(ch) {
+        return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch];
+      });
+    }
+    function formatLeaveDate(value) {
+      return value ? new Date(value + "T00:00:00").toLocaleDateString("ar-EG") : "-";
+    }
+    function renderEmployeeLeaveRequests() {
+      if (!currentEmployee) return;
+      const list = document.getElementById("employeeLeaveList");
+      const mine = (state.leaves || []).filter(x => x.empId === currentEmployee.id).sort((a,b) => b.createdAt - a.createdAt);
+      list.innerHTML = mine.length ? mine.map(x =>
+        '<div class="pay-row" style="display:block;"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;"><b style="direction:rtl;">' +
+        formatLeaveDate(x.startDate) + (x.startDate !== x.endDate ? " — " + formatLeaveDate(x.endDate) : "") +
+        '</b>' + leaveStatusBadge(x.status) + '</div><div style="font-size:.82rem;color:#6b7280;margin-top:5px;">السبب: ' +
+        escapeHtml(x.reason || "—") + '</div>' + (x.adminNote ? '<div style="font-size:.8rem;color:#b91c1c;margin-top:4px;">رد الإدارة: ' + escapeHtml(x.adminNote) + '</div>' : "") + '</div>'
+      ).join("") : '<div class="empty-state">لم ترسل طلبات إجازة بعد</div>';
+    }
+    function renderAdminLeaveRequests() {
+      const box = document.getElementById("adminLeaveRequests");
+      if (!box) return;
+      const items = (state.leaves || []).slice().sort((a,b) => b.createdAt - a.createdAt);
+      box.innerHTML = items.length ? items.map(x =>
+        '<div class="card" style="margin-bottom:10px;"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;"><strong>' +
+        escapeHtml(x.empName || "موظف") + '</strong>' + leaveStatusBadge(x.status) + '</div><div style="margin-top:8px;">الفترة: <strong>' +
+        formatLeaveDate(x.startDate) + (x.startDate !== x.endDate ? " — " + formatLeaveDate(x.endDate) : "") +
+        '</strong></div><div style="margin-top:5px;font-size:.86rem;color:var(--muted);">السبب: ' + escapeHtml(x.reason || "—") + '</div>' +
+        (x.status === "pending" ? '<div class="field" style="margin-top:10px;margin-bottom:8px;"><label for="leave-note-' + x.id + '">ملاحظة الإدارة (اختياري، أو سبب الرفض)</label><input id="leave-note-' + x.id + '" type="text" placeholder="اكتب ملاحظة أو سبب الرفض" /></div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="success" onclick="decideLeaveRequest(\'' + x.id + '\',\'approved\')">موافقة</button><button type="button" class="danger" onclick="decideLeaveRequest(\'' + x.id + '\',\'rejected\')">رفض</button></div>' :
+        (x.adminNote ? '<div style="margin-top:6px;font-size:.82rem;">رد الإدارة: ' + escapeHtml(x.adminNote) + '</div>' : "")) + '</div>'
+      ).join("") : '<div class="empty-state">لا توجد طلبات إجازة حتى الآن</div>';
+    }
+    window.decideLeaveRequest = function(id, status) {
+      const item = (state.leaves || []).find(x => x.id === id);
+      if (!item || item.status !== "pending") return;
+      const noteEl = document.getElementById("leave-note-" + id);
+      const note = noteEl ? noteEl.value.trim() : "";
+      if (status === "rejected" && !note) return alert("اكتب سبب رفض طلب الإجازة.");
+      item.status = status;
+      item.adminNote = note;
+      item.decidedAt = Date.now();
+      saveState();
+      renderAdminLeaveRequests();
+      if (currentEmployee && currentEmployee.id === item.empId) renderEmployeeLeaveRequests();
+    };
+    document.getElementById("btnSubmitLeave").addEventListener("click", function() {
+      if (!currentEmployee) return;
+      const startDate = document.getElementById("leaveStartDate").value;
+      const endDate = document.getElementById("leaveEndDate").value || startDate;
+      const reason = document.getElementById("leaveReason").value.trim();
+      const feedback = document.getElementById("leaveFeedback");
+      if (!startDate) { feedback.textContent = "اختار يوم بداية الإجازة."; feedback.className = "status-msg err"; return; }
+      if (endDate < startDate) { feedback.textContent = "تاريخ النهاية لازم يكون بعد البداية أو نفس اليوم."; feedback.className = "status-msg err"; return; }
+      if (!reason) { feedback.textContent = "اكتب سبب طلب الإجازة."; feedback.className = "status-msg err"; return; }
+      const duplicate = (state.leaves || []).some(x => x.empId === currentEmployee.id && x.status === "pending" && x.startDate === startDate && x.endDate === endDate);
+      if (duplicate) { feedback.textContent = "لديك طلب بنفس الفترة ما زال قيد المراجعة."; feedback.className = "status-msg warn"; return; }
+      state.leaves = state.leaves || [];
+      state.leaves.push({ id: "leave_" + Date.now() + "_" + Math.random().toString(36).slice(2,7), empId: currentEmployee.id, empName: currentEmployee.name, startDate: startDate, endDate: endDate, reason: reason, status: "pending", createdAt: Date.now(), adminNote: "" });
+      saveState();
+      document.getElementById("leaveReason").value = "";
+      feedback.textContent = "تم إرسال طلب الإجازة للإدارة، وفي انتظار الموافقة.";
+      feedback.className = "status-msg ok";
+      renderEmployeeLeaveRequests();
     });
 
     // فحص ومقارنة الوجهين
