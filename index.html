@@ -265,16 +265,14 @@
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:10px;">
             <button type="button" id="btnStartCam">تشغيل الكاميرا</button>
-            <button type="button" class="primary" id="btnSnapFace">التقاط بصمة الوجه</button>
-            <label style="margin:0;">
-              <span class="pill" style="cursor:pointer;">رفع صورة بديلة</span>
-              <input type="file" id="fallbackFileInput" accept="image/*" capture="user" class="hidden" />
-            </label>
+            <button type="button" class="primary" id="btnSnapFace">تسجيل الوجه لأول مرة</button>
           </div>
-          <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;">
-            <button type="button" class="success" id="btnCheckIn" disabled>تسجيل حضور</button>
-            <button type="button" class="warning" id="btnCheckOut" disabled>تسجيل انصراف</button>
-          </div>
+          <label id="faceConsentWrap" style="display:flex;align-items:flex-start;gap:9px;margin:10px auto;max-width:520px;line-height:1.7;">
+            <input id="faceConsent" type="checkbox" style="width:20px;height:20px;flex:0 0 auto;margin-top:3px;" />
+            <span>أوافق على استخدام بصمة رقمية لوجهي للتحقق من هويتي وتسجيل الحضور والانصراف، وأفهم أنه يمكنني طلب إلغاء التسجيل من الإدارة.</span>
+          </label>
+          <div id="faceEngineStatus" class="status-msg warn">جارٍ تجهيز نظام التعرف على الوجه...</div>
+          <div style="text-align:center;color:var(--muted);font-size:.82rem;margin-top:8px;">بعد تسجيل الوجه، يكفي النظر للكاميرا والرمش مرة واحدة. التسجيل يتم تلقائيًا عند وجودك داخل نطاق المقر وفي وقت الحضور أو الانصراف.</div>
           <div id="workFeedback" class="status-msg hidden"></div>
         </section>
 
@@ -728,6 +726,7 @@
 
   <canvas id="workCanvas" width="160" height="120" class="hidden"></canvas>
 
+  <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
   <script>
     const STORAGE_KEY = "smart_face_attendance_v3";
 
@@ -799,6 +798,8 @@
         emp.payroll.extra = 0;
         emp.payroll.bonus = 0;
         emp.payroll.bonusPct = "";
+        // إزالة صور الوجه القديمة؛ النظام الجديد يحتفظ بمتجه بصمة رقمي فقط.
+        if (emp.faceRef && !Array.isArray(emp.faceDescriptor)) emp.faceRef = null;
       });
     }
     stripRemovedPayrollFields();
@@ -1079,20 +1080,19 @@
       currentEmployee = emp;
       currentCaptureDataUrl = null;
       currentSimilarity = null;
-      const faceValid = !!emp.faceRef && Number(emp.faceVerifiedUntil || 0) > Date.now();
-      if (faceValid) currentSimilarity = Number(emp.faceVerifiedSimilarity || 100);
+      const faceValid = Array.isArray(emp.faceDescriptor) && emp.faceDescriptor.length === 128;
+      currentSimilarity = faceValid ? 100 : null;
       document.getElementById("pinCard").classList.add("hidden");
       document.getElementById("employeeWorkCard").classList.remove("hidden");
       document.getElementById("empNameTitle").textContent = `${emp.name} (كود: ${emp.pin})`;
-      document.getElementById("empMetaTitle").textContent = !emp.faceRef
-        ? "أول تسجيل دخول — التقط صورة لتسجيل بصمتك المرجعية"
-        : faceValid
-        ? "اعتماد البصمة ساري حتى " + new Date(emp.faceVerifiedUntil).toLocaleTimeString("ar-EG")
-        : "التقط صورة تحقق لتفعيل الحضور والانصراف";
+      document.getElementById("empMetaTitle").textContent = faceValid
+        ? "بصمة الوجه مسجلة — راقب الكاميرا للتسجيل التلقائي"
+        : "يلزم تسجيل الوجه لأول مرة بموافقتك";
       document.getElementById("capturedPreview").classList.add("hidden");
       document.getElementById("videoEl").classList.remove("hidden");
-      document.getElementById("btnCheckIn").disabled = !faceValid;
-      document.getElementById("btnCheckOut").disabled = !faceValid;
+      document.getElementById("btnSnapFace").classList.toggle("hidden", faceValid);
+      document.getElementById("faceConsentWrap").classList.toggle("hidden", faceValid);
+      document.getElementById("faceConsent").checked = false;
       document.getElementById("workFeedback").classList.add("hidden");
       showEmployeeSection("checkin");
     }
@@ -1107,85 +1107,239 @@
     };
     document.getElementById("btnEmpLogout").addEventListener("click", window.logoutEmployee);
 
+    const FACE_MODEL_URL = "https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@0.22.2/weights";
+    let faceModelsReady = false;
+    let faceModelsPromise = null;
+    let faceScanTimer = null;
+    let faceScanBusy = false;
+    let blinkClosed = false;
+    let liveBlinkReady = false;
+    let lastAutoAttendanceAt = 0;
+    let autoAttendanceBusy = false;
+
+    async function loadFaceModels() {
+      if (faceModelsReady) return true;
+      if (faceModelsPromise) return faceModelsPromise;
+      faceModelsPromise = (async () => {
+        try {
+          if (!window.faceapi) throw new Error("مكتبة التعرف على الوجه لم يتم تحميلها");
+          await Promise.all([
+            faceapi.nets.tinyFaceDetector.loadFromUri(FACE_MODEL_URL),
+            faceapi.nets.faceLandmark68Net.loadFromUri(FACE_MODEL_URL),
+            faceapi.nets.faceRecognitionNet.loadFromUri(FACE_MODEL_URL)
+          ]);
+          faceModelsReady = true;
+          const status = document.getElementById("faceEngineStatus");
+          if (status) { status.textContent = "نظام التعرف على الوجه جاهز"; status.className = "status-msg ok"; }
+          return true;
+        } catch (err) {
+          const status = document.getElementById("faceEngineStatus");
+          if (status) { status.textContent = "تعذر تحميل نظام الوجه. تحقق من الإنترنت ثم أعد فتح التطبيق."; status.className = "status-msg err"; }
+          faceModelsPromise = null;
+          return false;
+        }
+      })();
+      return faceModelsPromise;
+    }
+
     async function startCamera() {
       stopCamera();
       try {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
-        videoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("CAMERA_UNAVAILABLE");
+        videoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
         const video = document.getElementById("videoEl");
         video.srcObject = videoStream;
         video.classList.remove("hidden");
         document.getElementById("capturedPreview").classList.add("hidden");
-      } catch {}
+        await video.play();
+        const ready = await loadFaceModels();
+        if (ready && currentEmployee) startFaceScanner();
+      } catch (err) {
+        showFeedback("workFeedback", "تعذر تشغيل الكاميرا. اسمح للتطبيق باستخدام الكاميرا ثم أعد المحاولة.", "err");
+      }
     }
 
     function stopCamera() {
+      if (faceScanTimer) { clearInterval(faceScanTimer); faceScanTimer = null; }
       if (videoStream) {
         videoStream.getTracks().forEach((t) => t.stop());
         videoStream = null;
+      }
+      faceScanBusy = false;
+      blinkClosed = false;
+      liveBlinkReady = false;
+    }
+
+    function startFaceScanner() {
+      if (faceScanTimer) clearInterval(faceScanTimer);
+      faceScanTimer = setInterval(scanFaceFrame, 1800);
+      scanFaceFrame();
+    }
+
+    function eyeRatio(points) {
+      const d = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
+      return (d(points[1],points[5]) + d(points[2],points[4])) / Math.max(0.001, 2*d(points[0],points[3]));
+    }
+
+    async function getFaceDescriptorFromVideo() {
+      const video = document.getElementById("videoEl");
+      if (!window.faceapi || !video || !video.videoWidth) return null;
+      const result = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.55 })).withFaceLandmarks().withFaceDescriptor();
+      if (!result) return null;
+      const landmarks = result.landmarks;
+      const left = landmarks.getLeftEye(), right = landmarks.getRightEye();
+      const ear = (eyeRatio(left) + eyeRatio(right)) / 2;
+      return { descriptor: Array.from(result.descriptor), ear };
+    }
+
+    function faceDistance(a,b) {
+      if (!Array.isArray(a) || !Array.isArray(b) || a.length !== 128 || b.length !== 128) return 9;
+      let sum = 0;
+      for (let i=0;i<128;i++) sum += (Number(a[i])-Number(b[i])) ** 2;
+      return Math.sqrt(sum);
+    }
+
+    function updateBlink(ear) {
+      if (ear < 0.205) blinkClosed = true;
+      else if (blinkClosed && ear > 0.235) { liveBlinkReady = true; blinkClosed = false; }
+    }
+
+    async function scanFaceFrame() {
+      if (faceScanBusy || !currentEmployee || !videoStream || !faceModelsReady) return;
+      faceScanBusy = true;
+      try {
+        const found = await getFaceDescriptorFromVideo();
+        if (!found) {
+          const status = document.getElementById("faceEngineStatus");
+          if (status) status.textContent = "ضع وجهك أمام الكاميرا داخل الإطار";
+          return;
+        }
+        updateBlink(found.ear);
+        const emp = state.employees.find(x => String(x.id) === String(currentEmployee.id));
+        if (!emp || !Array.isArray(emp.faceDescriptor)) {
+          const status = document.getElementById("faceEngineStatus");
+          if (status) status.textContent = liveBlinkReady ? "تم رصد الرمش — اضغط تسجيل الوجه لأول مرة" : "ارمش بعينيك مرة واحدة لتأكيد وجودك أمام الكاميرا";
+          return;
+        }
+        const distance = faceDistance(emp.faceDescriptor, found.descriptor);
+        const similarity = Math.max(0, Math.round((1 - distance) * 100));
+        currentSimilarity = similarity;
+        const status = document.getElementById("faceEngineStatus");
+        if (distance <= 0.48) {
+          if (status) { status.textContent = liveBlinkReady ? "تم التعرف عليك — جارٍ التحقق من الموقع والموعد" : "تم التعرف على الوجه — ارمش مرة واحدة للتأكيد"; status.className = "status-msg ok"; }
+          if (liveBlinkReady && Date.now()-lastAutoAttendanceAt > 12000) {
+            const done = await tryAutomaticAttendance(similarity);
+            if (done) { lastAutoAttendanceAt = Date.now(); liveBlinkReady = false; }
+          }
+        } else {
+          if (status) { status.textContent = "الوجه غير مطابق للحساب المسجل"; status.className = "status-msg err"; }
+        }
+      } catch (err) {
+        const status = document.getElementById("faceEngineStatus");
+        if (status) { status.textContent = "تعذر قراءة الوجه الآن، حاول تثبيت الهاتف"; status.className = "status-msg warn"; }
+      } finally {
+        faceScanBusy = false;
       }
     }
 
     document.getElementById("btnStartCam").addEventListener("click", startCamera);
     document.getElementById("btnSnapFace").addEventListener("click", async () => {
-      const video = document.getElementById("videoEl");
-      if (!video.srcObject) {
-        showFeedback("workFeedback", "الكاميرا غير نشطة. اضغط تشغيل الكاميرا أو ارفع صورة بديلة.", "warn");
+      if (!currentEmployee) return;
+      if (!document.getElementById("faceConsent").checked) {
+        showFeedback("workFeedback", "يجب قراءة الموافقة وتحديدها قبل تسجيل بصمة الوجه.", "warn");
         return;
       }
-      const canvas = document.getElementById("workCanvas");
-      canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
-      await handleCapturedImage(canvas.toDataURL("image/jpeg", 0.78));
-    });
-
-    document.getElementById("fallbackFileInput").addEventListener("change", (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async () => await handleCapturedImage(reader.result);
-      reader.readAsDataURL(file);
-      e.target.value = "";
-    });
-
-    async function handleCapturedImage(dataUrl) {
-      currentCaptureDataUrl = dataUrl;
-      const prev = document.getElementById("capturedPreview");
-      prev.src = dataUrl;
-      prev.classList.remove("hidden");
-      document.getElementById("videoEl").classList.add("hidden");
-      const empIdx = state.employees.findIndex((x) => x.id === currentEmployee.id);
-      if (empIdx === -1) return;
-
-      if (!state.employees[empIdx].faceRef) {
-        state.employees[empIdx].faceRef = dataUrl;
-        currentEmployee = state.employees[empIdx];
-        currentSimilarity = 100;
-        saveState();
-        document.getElementById("empMetaTitle").textContent = "تم حفظ بصمتك المرجعية بنجاح";
-        showFeedback("workFeedback", "تم حفظ الصورة المرجعية. التقط صورة جديدة للتحقق من الوجه قبل تسجيل الحضور.", "ok");
-        document.getElementById("btnCheckIn").disabled = true;
-        document.getElementById("btnCheckOut").disabled = true;
+      if (!faceModelsReady) {
+        const ready = await loadFaceModels();
+        if (!ready) return;
+      }
+      const found = await getFaceDescriptorFromVideo();
+      if (!found) {
+        showFeedback("workFeedback", "لم يتم العثور على وجه واضح. انظر للكاميرا مباشرة.", "warn");
         return;
       }
+      if (!liveBlinkReady) {
+        showFeedback("workFeedback", "ارمش بعينيك مرة واحدة أمام الكاميرا ثم اضغط تسجيل الوجه.", "warn");
+        return;
+      }
+      const emp = state.employees.find(x => String(x.id) === String(currentEmployee.id));
+      if (!emp) return;
+      emp.faceDescriptor = found.descriptor;
+      emp.faceConsentAt = new Date().toISOString();
+      emp.faceConsentVersion = "2026-12";
+      emp.faceRef = null;
+      emp.faceVerifiedAt = null;
+      emp.faceVerifiedUntil = null;
+      currentEmployee = emp;
+      currentSimilarity = 100;
+      saveState();
+      document.getElementById("btnSnapFace").classList.add("hidden");
+      document.getElementById("faceConsentWrap").classList.add("hidden");
+      document.getElementById("empMetaTitle").textContent = "تم تسجيل بصمة الوجه الرقمية — التسجيل تلقائي";
+      showFeedback("workFeedback", "تم تسجيل بصمة وجهك بنجاح. من الآن يكفي النظر للكاميرا والرمش عند الحضور والانصراف.", "ok");
+      const status = document.getElementById("faceEngineStatus");
+      if (status) { status.textContent = "تم حفظ البصمة الرقمية بنجاح"; status.className = "status-msg ok"; }
+      liveBlinkReady = false;
+    });
 
-      const sim = await computeImageSimilarity(state.employees[empIdx].faceRef, dataUrl);
-      currentSimilarity = sim;
-      const minSim = Number(state.settings.threshold || 65);
-      if (sim < minSim) {
-        showFeedback("workFeedback", `نسبة التطابق (${sim}%) أقل من الحد المطلوب (${minSim}%).`, "err");
-        document.getElementById("btnCheckIn").disabled = true;
-        document.getElementById("btnCheckOut").disabled = true;
-      } else {
-        const verifiedAt = Date.now();
-        state.employees[empIdx].faceVerifiedAt = verifiedAt;
-        state.employees[empIdx].faceVerifiedUntil = verifiedAt + 24 * 60 * 60 * 1000;
-        state.employees[empIdx].faceVerifiedSimilarity = sim;
-        currentEmployee = state.employees[empIdx];
+    async function tryAutomaticAttendance(similarity) {
+      if (autoAttendanceBusy || !currentEmployee || !Array.isArray(currentEmployee.faceDescriptor)) return false;
+      if (state.settings.lat == null || state.settings.lng == null) {
+        showFeedback("workFeedback", "الإدارة لم تضبط إحداثيات مقر العمل بعد.", "err");
+        return false;
+      }
+      autoAttendanceBusy = true;
+      try {
+        const pos = await getFreshPosition();
+        currentCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: Math.round(pos.coords.accuracy || 0) };
+        const dist = distanceFromWork(currentCoords);
+        paintGpsStatus(currentCoords, dist);
+        if (currentCoords.accuracy > 100 || dist == null || dist > Number(state.settings.radius || 250)) {
+          showFeedback("workFeedback", "تم التعرف على الوجه، لكنك خارج نطاق المقر أو دقة GPS غير كافية. لم يتم التسجيل.", "err");
+          return false;
+        }
+        const now = new Date();
+        const today = now.toISOString().slice(0,10);
+        const todayLogs = state.logs.filter(l => String(l.empId) === String(currentEmployee.id) && String(l.timestamp || "").slice(0,10) === today);
+        const hasIn = todayLogs.some(l => l.type === "in");
+        const hasOut = todayLogs.some(l => l.type === "out");
+        let type = null;
+        if (!hasIn) type = "in";
+        else if (!hasOut) {
+          const end = timeToMinutes(currentEmployee.shiftEnd || state.settings.shiftEnd || "16:00");
+          const start = timeToMinutes(currentEmployee.shiftStart || state.settings.shiftStart || "08:00");
+          const elapsed = (now.getTime() - new Date(todayLogs.find(l => l.type === "in").timestamp).getTime()) / 60000;
+          if (now.getHours()*60+now.getMinutes() >= end && elapsed >= Math.max(180, (end-start)*0.5)) type = "out";
+        }
+        if (!type) {
+          const status = document.getElementById("faceEngineStatus");
+          if (status) status.textContent = hasOut ? "تم تسجيل الحضور والانصراف اليوم بالفعل" : "تم تسجيل الحضور اليوم — سيتم تسجيل الانصراف عند موعده";
+          return false;
+        }
+        const timing = attendanceTiming(type, now, currentEmployee);
+        const lateDeduction = type === "in" ? lateDeductionFor(currentEmployee, timing.lateMinutes) : 0;
+        const log = {
+          id: "face_" + Date.now() + "_" + Math.random().toString(36).slice(2,8),
+          empId: currentEmployee.id, empName: currentEmployee.name, pin: currentEmployee.pin,
+          type, timestamp: now.toISOString(), similarity, ...timing, lateDeduction,
+          location: currentCoords.lat.toFixed(5) + ", " + currentCoords.lng.toFixed(5) + " (" + dist + "م)",
+          photo: null, method: "face-auto-blink-gps", approval: "approved", adminNote: "تسجيل تلقائي بعد مطابقة الوجه والرمش والموقع"
+        };
+        state.logs.unshift(log);
         saveState();
-        document.getElementById("empMetaTitle").textContent = "اعتماد البصمة ساري لمدة 24 ساعة";
-        showFeedback("workFeedback", `تم التحقق من البصمة (${sim}%). يمكنك تسجيل الحضور أو الانصراف الآن.`, "ok");
-        document.getElementById("btnCheckIn").disabled = false;
-        document.getElementById("btnCheckOut").disabled = false;
+        const message = type === "in"
+          ? (timing.lateMinutes ? "تم تسجيل الحضور — تأخير " + timing.lateMinutes + " دقيقة، خصم " + lateDeduction.toFixed(2) + " جنيه" : "تم تسجيل الحضور تلقائيًا بنجاح")
+          : (timing.earlyMinutes ? "تم تسجيل الانصراف — انصراف مبكر " + timing.earlyMinutes + " دقيقة" : "تم تسجيل الانصراف تلقائيًا بنجاح");
+        showFeedback("workFeedback", message, "ok");
+        renderEmployeeHistory();
+        const status = document.getElementById("faceEngineStatus");
+        if (status) status.textContent = type === "in" ? "تم تسجيل الحضور تلقائيًا" : "تم تسجيل الانصراف تلقائيًا";
+        return true;
+      } catch (err) {
+        showFeedback("workFeedback", "تعذر التحقق من GPS. فعّل الموقع وحاول مرة أخرى.", "err");
+        return false;
+      } finally {
+        autoAttendanceBusy = false;
       }
     }
 
@@ -2058,6 +2212,7 @@
 
     updateClock();
     setInterval(updateClock, 1000);
+    loadFaceModels();
     refreshPinScreenState();
     checkGps();
     firebaseLoadPromise = loadFirebaseState();
