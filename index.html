@@ -706,7 +706,7 @@
           <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
             <button type="button" id="btnUseCurrentGps">تحديد إحداثيات موقعي الحالي</button>
             <label class="pill" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
-              <input type="checkbox" id="setBlockOutside" /> منع التسجيل خارج المقر
+              <input type="checkbox" id="setBlockOutside" checked disabled /> منع التسجيل خارج المقر (إجباري)
             </label>
           </div>
 
@@ -791,7 +791,7 @@
         lng: null,
         radius: 250,
         threshold: 65,
-        blockOutside: false,
+        blockOutside: true,
         adminPin: "1234",
         firebaseUrl: "https://field-guard-4cbb8-default-rtdb.europe-west1.firebasedatabase.app"
       }
@@ -899,39 +899,16 @@
       return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
     }
 
-    function checkGps() {
+    function distanceFromWork(coords) { if (state.settings.lat == null || state.settings.lng == null) return null; return haversineMeters(coords.lat, coords.lng, Number(state.settings.lat), Number(state.settings.lng)); }
+    function paintGpsStatus(coords, distance) {
       const el = document.getElementById("gpsStatus");
-      if (!navigator.geolocation) {
-        el.textContent = "المتصفح لا يدعم تحديد الموقع الجغرافي (GPS)";
-        return;
-      }
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          currentCoords = {
-            lat: pos.coords.latitude,
-            lng: pos.coords.longitude,
-            accuracy: Math.round(pos.coords.accuracy || 0)
-          };
-          if (state.settings.lat != null && state.settings.lng != null) {
-            const dist = haversineMeters(
-              currentCoords.lat,
-              currentCoords.lng,
-              Number(state.settings.lat),
-              Number(state.settings.lng)
-            );
-            const inside = dist <= Number(state.settings.radius || 250);
-            el.textContent = `الموقع: ${inside ? "داخل النطاق" : "خارج النطاق"} (${dist}م من المقر)`;
-          } else {
-            el.textContent = `الموقع الجغرافي متاح (دقة ~${currentCoords.accuracy}م) — لم يُحدّد مقر بعد`;
-          }
-        },
-        () => {
-          el.textContent = "تعذر تحديد الموقع الجغرافي (تأكد من تفعيل GPS والصلاحية)";
-        },
-        { enableHighAccuracy: true, timeout: 8000 }
-      );
+      if (!coords) { el.textContent = "تعذر تحديد الموقع — فعّل GPS واسمح للتطبيق بالوصول للموقع"; el.style.color = "var(--danger)"; return; }
+      if (distance == null) { el.textContent = "تم تحديد موقعك، لكن إحداثيات مقر العمل غير مضبوطة"; el.style.color = "var(--warning)"; return; }
+      const inside = distance <= Number(state.settings.radius || 250);
+      el.textContent = (inside ? "أنت داخل المقر ✓" : "أنت خارج المقر ✕") + " — المسافة " + distance + " متر (دقة GPS ±" + coords.accuracy + "م)"; el.style.color = inside ? "var(--success)" : "var(--danger)";
     }
-
+    function getFreshPosition() { return new Promise((resolve, reject) => { if (!navigator.geolocation) return reject(new Error("GPS_UNAVAILABLE")); navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }); }); }
+    async function checkGps() { try { const pos = await getFreshPosition(); currentCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: Math.round(pos.coords.accuracy || 0), capturedAt: Date.now() }; paintGpsStatus(currentCoords, distanceFromWork(currentCoords)); } catch { currentCoords = null; paintGpsStatus(null, null); } }
     function computeImageSimilarity(img1Src, img2Src) {
       return new Promise((resolve) => {
         const i1 = new Image();
@@ -1105,9 +1082,9 @@
         currentSimilarity = 100;
         saveState();
         document.getElementById("empMetaTitle").textContent = "تم حفظ بصمتك المرجعية بنجاح";
-        showFeedback("workFeedback", "تم تسجيل بصمة الوجه المرجعية لأول مرة. يمكنك الآن تسجيل الحضور أو الانصراف.", "ok");
-        document.getElementById("btnCheckIn").disabled = false;
-        document.getElementById("btnCheckOut").disabled = false;
+        showFeedback("workFeedback", "تم حفظ الصورة المرجعية. التقط صورة جديدة للتحقق من الوجه قبل تسجيل الحضور أو الانصراف.", "ok");
+        document.getElementById("btnCheckIn").disabled = true;
+        document.getElementById("btnCheckOut").disabled = true;
         return;
       }
 
@@ -1125,59 +1102,21 @@
       }
     }
 
-    function recordAttendance(type) {
+    async function recordAttendance(type) {
       if (!currentEmployee || !currentCaptureDataUrl) return;
-
-      if (state.settings.blockOutside && state.settings.lat != null && state.settings.lng != null) {
-        if (!currentCoords) {
-          showFeedback("workFeedback", "الموقع الجغرافي مطلوب لإتمام التسجيل داخل المقر.", "err");
-          return;
-        }
-        const dist = haversineMeters(
-          currentCoords.lat,
-          currentCoords.lng,
-          Number(state.settings.lat),
-          Number(state.settings.lng)
-        );
-        if (dist > Number(state.settings.radius || 250)) {
-          showFeedback("workFeedback", `أنت خارج نطاق المقر المسموح (${dist}م). تم منع التسجيل.`, "err");
-          return;
-        }
-      }
-
-      const locText = currentCoords
-        ? `${currentCoords.lat.toFixed(5)}, ${currentCoords.lng.toFixed(5)}`
-        : "غير متاح";
-
-      const entry = {
-        id: "log_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-        empId: currentEmployee.id,
-        empName: currentEmployee.name,
-        pin: currentEmployee.pin,
-        type,
-        timestamp: new Date().toISOString(),
-        similarity: currentSimilarity ?? 0,
-        location: locText,
-        photo: currentCaptureDataUrl,
-        approval: "pending",
-        adminNote: ""
-      };
-
-      state.logs.unshift(entry);
-      saveState();
-      currentCaptureDataUrl = null;
-      document.getElementById("btnCheckIn").disabled = true;
-      document.getElementById("btnCheckOut").disabled = true;
-
-      showFeedback(
-        "workFeedback",
-        `تم تسجيل ${type === "in" ? "الحضور" : "الانصراف"} بنجاح (بانتظار اعتماد الإدارة).`,
-        "ok"
-      );
-      renderEmployeeHistory();
-      startCamera();
+      const minSim = Number(state.settings.threshold || 65);
+      if (!currentEmployee.faceRef || currentSimilarity == null || currentSimilarity < minSim) { showFeedback("workFeedback", "يجب التحقق من بصمة الوجه أولاً بصورة جديدة مطابقة للحد المطلوب.", "err"); return; }
+      if (state.settings.lat == null || state.settings.lng == null) { showFeedback("workFeedback", "لا يمكن التسجيل: الإدارة لم تضبط إحداثيات مقر العمل بعد.", "err"); return; }
+      let pos; try { showFeedback("workFeedback", "جارٍ التحقق من موقعك الحالي قبل التسجيل...", "warn"); pos = await getFreshPosition(); } catch { currentCoords = null; paintGpsStatus(null, null); showFeedback("workFeedback", "تعذر تحديد موقعك الآن. فعّل GPS واسمح بالصلاحية، ثم أعد المحاولة.", "err"); return; }
+      currentCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: Math.round(pos.coords.accuracy || 0), capturedAt: Date.now() };
+      const dist = distanceFromWork(currentCoords); paintGpsStatus(currentCoords, dist);
+      if (dist == null || dist > Number(state.settings.radius || 250)) { showFeedback("workFeedback", "أنت خارج نطاق المقر (" + (dist == null ? "الموقع غير مضبوط" : dist + " متر") + "). تم منع التسجيل.", "err"); return; }
+      const locText = currentCoords.lat.toFixed(6) + ", " + currentCoords.lng.toFixed(6) + " — داخل المقر، على بعد " + dist + "م، دقة GPS ±" + currentCoords.accuracy + "م";
+      const entry = { id: "log_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6), empId: currentEmployee.id, empName: currentEmployee.name, pin: currentEmployee.pin, type, timestamp: new Date().toISOString(), similarity: currentSimilarity, distanceMeters: dist, insideWorkSite: true, gpsAccuracy: currentCoords.accuracy, location: locText, photo: currentCaptureDataUrl, approval: "pending", adminNote: "" };
+      state.logs.unshift(entry); saveState(); currentCaptureDataUrl = null;
+      document.getElementById("btnCheckIn").disabled = true; document.getElementById("btnCheckOut").disabled = true;
+      showFeedback("workFeedback", "تم تسجيل " + (type === "in" ? "الحضور" : "الانصراف") + " وأنت داخل المقر (المسافة " + dist + "م) — بانتظار اعتماد الإدارة.", "ok"); renderEmployeeHistory(); startCamera();
     }
-
     document.getElementById("btnCheckIn").addEventListener("click", () => recordAttendance("in"));
     document.getElementById("btnCheckOut").addEventListener("click", () => recordAttendance("out"));
 
@@ -1456,7 +1395,7 @@
       document.getElementById("setLng").value = state.settings.lng ?? "";
       document.getElementById("setRadius").value = state.settings.radius ?? 250;
       document.getElementById("setThreshold").value = state.settings.threshold ?? 65;
-      document.getElementById("setBlockOutside").checked = Boolean(state.settings.blockOutside);
+      document.getElementById("setBlockOutside").checked = true;
       document.getElementById("setAdminPin").value = state.settings.adminPin ?? "1234";
       document.getElementById("setFirebaseUrl").value = state.settings.firebaseUrl ?? "";
     }
@@ -1477,7 +1416,7 @@
       state.settings.lng = lngRaw === "" ? null : Number(lngRaw);
       state.settings.radius = Number(document.getElementById("setRadius").value || 250);
       state.settings.threshold = Number(document.getElementById("setThreshold").value || 65);
-      state.settings.blockOutside = document.getElementById("setBlockOutside").checked;
+      state.settings.blockOutside = true;
       const newPin = document.getElementById("setAdminPin").value.trim();
       if (newPin) state.settings.adminPin = newPin;
       state.settings.firebaseUrl = document.getElementById("setFirebaseUrl").value.trim();
