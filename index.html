@@ -273,7 +273,7 @@
           </label>
           <button type="button" id="btnDeleteFace" class="hidden" style="display:block;margin:8px auto;background:#7f1d1d;border-color:#991b1b;">إلغاء بصمة وجهي وحذفها</button>
           <div id="faceEngineStatus" class="status-msg warn">جارٍ تجهيز نظام التعرف على الوجه...</div>
-          <div style="text-align:center;color:var(--muted);font-size:.82rem;margin-top:8px;">بعد تسجيل الوجه، يكفي النظر للكاميرا والرمش مرة واحدة. التسجيل يتم تلقائيًا عند وجودك داخل نطاق المقر وفي وقت الحضور أو الانصراف.</div>
+          <div style="text-align:center;color:var(--muted);font-size:.82rem;margin-top:8px;">بصمة الوجه الرقمية محفوظة على هذا الجهاز فقط ولا تُرفع إلى السحابة. بعد التسجيل يكفي النظر للكاميرا والرمش مرة واحدة؛ ويُسجل الحضور أو الانصراف تلقائيًا داخل نطاق المقر وفي الموعد المحدد.</div>
           <div id="workFeedback" class="status-msg hidden"></div>
         </section>
 
@@ -856,7 +856,7 @@
         const response = await fetch(`${baseUrl}/attendance_system.json`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ updatedAt: Date.now(), logs: state.logs, employees: state.employees, leaves: state.leaves || [], attendanceDays: state.attendanceDays || {} })
+          body: JSON.stringify({ updatedAt: Date.now(), logs: state.logs, employees: state.employees.map((emp) => { const safe = { ...emp }; delete safe.faceDescriptor; delete safe.faceConsentAt; delete safe.faceConsentVersion; delete safe.faceRef; return safe; }), leaves: state.leaves || [], attendanceDays: state.attendanceDays || {} })
         });
         if (!response.ok) throw new Error("HTTP " + response.status);
         pill.textContent = "تمت المزامنة";
@@ -1319,7 +1319,7 @@
         }
         const now = new Date();
         const today = now.getFullYear() + "-" + String(now.getMonth()+1).padStart(2,"0") + "-" + String(now.getDate()).padStart(2,"0");
-        const todayLogs = state.logs.filter(l => String(l.empId) === String(currentEmployee.id) && String(l.timestamp || "").slice(0,10) === today);
+        const todayLogs = state.logs.filter(l => { const d = new Date(l.timestamp); return String(l.empId) === String(currentEmployee.id) && !Number.isNaN(d.getTime()) && d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate(); });
         const hasIn = todayLogs.some(l => l.type === "in");
         const hasOut = todayLogs.some(l => l.type === "out");
         let type = null;
