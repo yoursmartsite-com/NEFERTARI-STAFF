@@ -894,6 +894,17 @@
       });
     }
     stripRemovedPayrollFields();
+    // ترحيل لمرة واحدة: تفعيل الحساب التلقائي للموظفين الحاليين.
+    function migratePayrollAutoOnce() {
+      if (state.settings.payrollAutoV1) return;
+      (state.employees || []).forEach((emp) => {
+        emp.payroll = emp.payroll || {};
+        if (!emp.payroll.mode || emp.payroll.mode === "manual") emp.payroll.mode = "auto";
+      });
+      state.settings.payrollAutoV1 = true;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+    migratePayrollAutoOnce();
     let firebaseLoadOk = false;
     let firebaseLoadPromise = Promise.resolve(false);
     let currentEmployee = null;
@@ -981,6 +992,7 @@
           state.logs = [...logById.values()];
         }
         stripRemovedPayrollFields();
+        migratePayrollAutoOnce();
         if (remote && Array.isArray(remote.leaves)) {
           const leaveById = new Map((state.leaves || []).map((x) => [String(x.id), x]));
           remote.leaves.forEach((x) => leaveById.set(String(x.id), x));
@@ -1583,7 +1595,7 @@
         const lastCheck = y === now.getFullYear() && m === now.getMonth() + 1 ? now.getDate() - 1 : lastDay;
         const dates = new Set(
           state.logs
-            .filter((l) => l.empId === emp.id && l.type === "in")
+            .filter((l) => String(l.empId) === String(emp.id) && l.type === "in")
             .map((l) => {
               const d = new Date(l.timestamp);
               return d.getFullYear() === y && d.getMonth() + 1 === m ? d.getDate() : 0;
@@ -1804,7 +1816,7 @@
         faceRef: null,
         active: true,
         medicalCardImg: "",
-        payroll: { mode: "manual", base: 0, extra: 0, bonus: 0, bonusPct: "", workDays: 26, presentDays: 0, absentDays: 0, sickDays: 0, absenceMoney: 0, sickMoney: 0, other: 0 }
+        payroll: { mode: "auto", base: 0, extra: 0, bonus: 0, bonusPct: "", workDays: 26, presentDays: 0, absentDays: 0, sickDays: 0, absenceMoney: 0, sickMoney: 0, other: 0 }
       });
       saveState();
       nameInp.value = "";
@@ -1881,6 +1893,8 @@
           }
           // أيام المرضي المسجلة يدويًا تضاف فقط في الوضع التلقائي.
           sick += Number(p.sickDays || 0);
+          // لا تخصم اليوم المرضي كغياب مرة ثانية.
+          absent = Math.max(0, absent - Number(p.sickDays || 0));
           absenceMoney = (base / wd) * absent;
           sickMoney = (base / wd) * 0.25 * sick;
         } else {
