@@ -493,6 +493,14 @@
                 <input type="text" id="admPayRole" placeholder="مساعد مشغل" />
               </div>
               <div class="field">
+                <label>اختيار الشيفت</label>
+                <select id="admEmpShiftPreset">
+                  <option value="morning">الصباحي — 8 صباحًا إلى 4 عصرًا</option>
+                  <option value="evening">المسائي — 4 عصرًا إلى 10 مساءً</option>
+                  <option value="custom">مواعيد مخصصة</option>
+                </select>
+              </div>
+              <div class="field">
                 <label>بداية شيفت العامل</label>
                 <input type="time" id="admEmpShiftStart" />
               </div>
@@ -1554,6 +1562,10 @@
       document.getElementById("admPayRole").value = emp.role || "";
       document.getElementById("admEmpShiftStart").value = emp.shiftStart || state.settings.shiftStart || "08:00";
       document.getElementById("admEmpShiftEnd").value = emp.shiftEnd || state.settings.shiftEnd || "16:00";
+      const preset = document.getElementById("admEmpShiftPreset");
+      const currentStart = document.getElementById("admEmpShiftStart").value;
+      const currentEnd = document.getElementById("admEmpShiftEnd").value;
+      preset.value = currentStart === "08:00" && currentEnd === "16:00" ? "morning" : currentStart === "16:00" && currentEnd === "22:00" ? "evening" : "custom";
       document.getElementById("admEmpGrace").value = emp.graceMinutes ?? state.settings.graceMinutes ?? 0;
       document.getElementById("admPayBase").value = p.base ?? 0;
       document.getElementById("admPayExtra").value = p.extra ?? 0;
@@ -1570,6 +1582,14 @@
     };
 
     document.getElementById("admPayEmpSelect").addEventListener("change", (e) => loadPayrollFormForEmployee(e.target.value));
+    document.getElementById("admEmpShiftPreset").addEventListener("change", (e) => {
+      const start = document.getElementById("admEmpShiftStart");
+      const end = document.getElementById("admEmpShiftEnd");
+      if (e.target.value === "morning") { start.value = "08:00"; end.value = "16:00"; }
+      else if (e.target.value === "evening") { start.value = "16:00"; end.value = "22:00"; }
+    });
+    document.getElementById("admEmpShiftStart").addEventListener("change", () => { document.getElementById("admEmpShiftPreset").value = "custom"; });
+    document.getElementById("admEmpShiftEnd").addEventListener("change", () => { document.getElementById("admEmpShiftPreset").value = "custom"; });
 
     document.getElementById("btnSaveAdminPayroll").addEventListener("click", () => {
       const empId = document.getElementById("admPayEmpSelect").value;
