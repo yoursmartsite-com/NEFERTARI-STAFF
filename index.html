@@ -835,8 +835,8 @@
           state.logs = [...logById.values()];
         }
         if (remote && Array.isArray(remote.leaves)) {
-          const leaveById = new Map(remote.leaves.map((x) => [String(x.id), x]));
-          (state.leaves || []).forEach((x) => leaveById.set(String(x.id), x));
+          const leaveById = new Map((state.leaves || []).map((x) => [String(x.id), x]));
+          remote.leaves.forEach((x) => leaveById.set(String(x.id), x));
           state.leaves = [...leaveById.values()];
         }
         if (remote) {
@@ -1911,6 +1911,10 @@
     refreshPinScreenState();
     checkGps();
     firebaseLoadPromise = loadFirebaseState();
+    // تحديث طلبات الإجازة وحالاتها تلقائياً بين جهاز الموظف والإدارة
+    setInterval(() => {
+      if (!firebaseSyncBusy) loadFirebaseState();
+    }, 15000);
   </script>
 </body>
 </html>
