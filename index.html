@@ -1447,6 +1447,60 @@
   </script>
 
   <script>
+    // Android back navigation for this single-page app.
+    (() => {
+      const ids = ["employeePortal", "pinCard", "employeeWorkCard", "adminPanel", "adminPinModal", "inspectModal"];
+      const snapshot = () => ({
+        portalHidden: document.getElementById("employeePortal").classList.contains("hidden"),
+        pinHidden: document.getElementById("pinCard").classList.contains("hidden"),
+        workHidden: document.getElementById("employeeWorkCard").classList.contains("hidden"),
+        adminHidden: document.getElementById("adminPanel").classList.contains("hidden"),
+        activeTab: document.querySelector("[data-tab].active")?.dataset.tab || "tabAttendance",
+        adminModal: document.getElementById("adminPinModal").classList.contains("open"),
+        inspectModal: document.getElementById("inspectModal").classList.contains("open")
+      });
+      const keyOf = (value) => JSON.stringify(value);
+      let current = snapshot();
+      history.replaceState({ nefertariBack: current }, "", location.href);
+      const restore = (value) => {
+        if (!value) return;
+        const portal = document.getElementById("employeePortal");
+        const pin = document.getElementById("pinCard");
+        const work = document.getElementById("employeeWorkCard");
+        const admin = document.getElementById("adminPanel");
+        portal.classList.toggle("hidden", value.portalHidden);
+        pin.classList.toggle("hidden", value.pinHidden);
+        work.classList.toggle("hidden", value.workHidden);
+        admin.classList.toggle("hidden", value.adminHidden);
+        document.getElementById("adminPinModal").classList.toggle("open", value.adminModal);
+        document.getElementById("inspectModal").classList.toggle("open", value.inspectModal);
+        document.querySelectorAll("[data-tab]").forEach((button) => {
+          const active = button.dataset.tab === value.activeTab;
+          button.classList.toggle("active", active);
+        });
+        ["tabAttendance", "tabEmployees", "tabSettings"].forEach((id) => {
+          document.getElementById(id).classList.toggle("hidden", id !== value.activeTab);
+        });
+        if (value.workHidden && typeof stopCamera === "function") stopCamera();
+        if (!value.workHidden && typeof startCamera === "function") startCamera();
+        current = value;
+      };
+      document.addEventListener("click", () => {
+        window.setTimeout(() => {
+          const next = snapshot();
+          if (keyOf(next) === keyOf(current)) return;
+          current = next;
+          history.pushState({ nefertariBack: next }, "", location.pathname + location.search + "#app");
+        }, 0);
+      }, true);
+      window.addEventListener("popstate", (event) => {
+        const previous = event.state && event.state.nefertariBack;
+        if (previous) restore(previous);
+        else restore({ portalHidden: false, pinHidden: false, workHidden: true, adminHidden: true, activeTab: "tabAttendance", adminModal: false, inspectModal: false });
+      });
+    })();
+  </script>
+  <script>
     (() => {
       const installButton = document.getElementById('btnInstallApp');
       const updateNote = document.getElementById('pwaUpdateNote');
