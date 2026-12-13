@@ -737,6 +737,8 @@
     };
 
     let state = loadState();
+    let firebaseLoadOk = false;
+    let firebaseLoadPromise = Promise.resolve(false);
     let currentEmployee = null;
     let currentCaptureDataUrl = null;
     let currentSimilarity = null;
@@ -797,11 +799,12 @@
     }
 
     async function loadFirebaseState() {
+      firebaseLoadOk = false;
       const baseUrl = (state.settings.firebaseUrl || "").trim().replace(/\/+$/, "");
       const pill = document.getElementById("syncPill");
-      if (!baseUrl) return;
+      if (!baseUrl) return false;
       try {
-        pill.textContent = "جاري المزامنة...";
+        pill.textContent = "جاري تحميل أكواد الموظفين...";
         const response = await fetch(`${baseUrl}/attendance_system.json`, { cache: "no-store" });
         if (!response.ok) throw new Error("HTTP " + response.status);
         const remote = await response.json();
@@ -817,9 +820,13 @@
           renderAdminPanel();
           refreshPinScreenState();
         }
+        firebaseLoadOk = true;
         pill.textContent = "متصل بالسحابة";
+        return true;
       } catch {
-        pill.textContent = "تخزين محلي";
+        firebaseLoadOk = false;
+        pill.textContent = "تعذر الاتصال بالسحابة";
+        return false;
       }
     }
 
@@ -933,16 +940,26 @@
       document.getElementById("pinFeedback").classList.add("hidden");
     });
 
-    document.getElementById("btnPinSubmit").addEventListener("click", () => {
+    document.getElementById("btnPinSubmit").addEventListener("click", async () => {
+      const submitBtn = document.getElementById("btnPinSubmit");
       const pin = document.getElementById("pinInput").value.trim();
       if (!pin) {
         showFeedback("pinFeedback", "يرجى إدخال الكود الخاص بك أولاً.", "err");
         return;
       }
-      const emp = state.employees.find((e) => String(e.pin) === pin);
+      let emp = state.employees.find((e) => String(e.pin).trim() === pin);
       if (!emp) {
-        showFeedback("pinFeedback", "الكود غير صحيح أو غير مسجل.", "err");
-        return;
+        submitBtn.disabled = true;
+        showFeedback("pinFeedback", "جارٍ تحميل أكواد الموظفين من السحابة...", "warn");
+        const cloudLoaded = await firebaseLoadPromise;
+        emp = state.employees.find((e) => String(e.pin).trim() === pin);
+        submitBtn.disabled = false;
+        if (!emp) {
+          showFeedback("pinFeedback", cloudLoaded || firebaseLoadOk
+            ? "الكود غير موجود في قائمة الموظفين. راجع الإدارة للتأكد من حفظ الكود ومزامنته."
+            : "تعذر تحميل أكواد الموظفين من السحابة. اطلب من الإدارة التأكد من ظهور (تمت المزامنة) على جهازها.", "err");
+          return;
+        }
       }
       if (emp.active === false) {
         showFeedback("pinFeedback", "هذا الحساب موقوف مؤقتاً من الإدارة.", "err");
@@ -1793,7 +1810,7 @@
     setInterval(updateClock, 1000);
     refreshPinScreenState();
     checkGps();
-    loadFirebaseState();
+    firebaseLoadPromise = loadFirebaseState();
   </script>
 </body>
 </html>
