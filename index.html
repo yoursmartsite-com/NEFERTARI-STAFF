@@ -148,6 +148,7 @@
     .payroll-day b { display: block; font-size: 0.86rem; }
     .payroll-day.present { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
     .payroll-day.absent { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+    .payroll-day.sick { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
     .payroll-day.off { background: rgba(148, 163, 184, 0.14); color: var(--muted); }
   </style>
 </head>
@@ -1365,17 +1366,15 @@
         );
         let scheduled = 0, manualSick = 0;
         for (let d = 1; d <= lastCheck; d++) {
-          if (new Date(y, m - 1, d).getDay() !== 5) {
-            scheduled++;
-            const k = emp.id + "_" + y + "-" + String(m).padStart(2,"0") + "-" + String(d).padStart(2,"0");
-            const ov = (state.attendanceDays || {})[k];
-            if (ov && ov.status === "off") continue;
-            if (ov && ov.status === "present") present++;
-            else if (ov && ov.status === "absent") absent++;
-            else if (ov && ov.status === "sick") manualSick++;
-            else if (dates.has(d)) present++;
-            else absent++;
-          }
+          const k = emp.id + "_" + y + "-" + String(m).padStart(2,"0") + "-" + String(d).padStart(2,"0");
+          const ov = (state.attendanceDays || {})[k];
+          const friday = new Date(y, m - 1, d).getDay() === 5;
+          if (ov && ov.status === "off") continue;
+          if (ov && ov.status === "present") { present++; continue; }
+          if (ov && ov.status === "absent") { absent++; continue; }
+          if (ov && ov.status === "sick") { manualSick++; continue; }
+          if (dates.has(d)) present++;
+          else if (!friday) absent++;
         }
         sick = manualSick + Number(p.sickDays || 0);
         absent = Math.max(0, absent - Number(p.sickDays || 0));
@@ -1519,7 +1518,8 @@
       document.getElementById("adminCalendarSummary").textContent="حضور "+counts.present+" | غياب "+counts.absent+" | مرضي "+counts.sick+" | راحة "+counts.off;
     }
     function adminCycleAttendanceDay(eid,date){const key=eid+'_'+date,old=(state.attendanceDays||{})[key],seq=['auto','present','absent','sick','off'],next=seq[(seq.indexOf(old?old.status:'auto')+1)%seq.length];state.attendanceDays=state.attendanceDays||{};if(next==='auto')delete state.attendanceDays[key];else{const e=state.employees.find(x=>String(x.id)===String(eid));state.attendanceDays[key]={empId:eid,empName:e?e.name:'',date:date,status:next,updatedAt:Date.now(),updatedBy:'admin'};}saveState();renderAdminAttendanceCalendar();renderAdminPayrollSection();if(currentEmployee)renderEmployeePayroll();}
-    document.getElementById('adminCalendarEmployee').addEventListener('change',renderAdminAttendanceCalendar);document.getElementById('adminCalendarMonth').addEventListener('change',renderAdminAttendanceCalendar);
+    document.getElementById("adminCalendarEmployee").addEventListener("change",renderAdminAttendanceCalendar);
+    document.getElementById("adminCalendarMonth").addEventListener("change",function(){renderAdminAttendanceCalendar();renderAdminPayrollSection();});
     function renderEmployeesCards() {
       const container = document.getElementById("employeesCardsList");
       if (state.employees.length === 0) {
