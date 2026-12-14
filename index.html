@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="./manifest.webmanifest" />
   <title>نظام الحضور والانصراف الذكي وبوابة الرواتب</title>
   <style>
     :root {
@@ -36,6 +37,8 @@
     .brand h1 { font-size: 1.1rem; font-weight: 700; }
     .brand p { font-size: 0.8rem; color: var(--muted); }
     .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .install-app-btn { background: linear-gradient(135deg,#d6ad55,#a87920); border-color:#d6ad55; color:#17120a; font-weight:800; }
+    .install-app-btn:hover { background:linear-gradient(135deg,#edc96f,#bd8d32); }
     .pill { background: var(--surface-2); border: 1px solid var(--border); padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; color: var(--text); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
     button, input, select, textarea { font-family: inherit; color: var(--text); }
     button { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 9px 14px; font-size: 0.86rem; font-weight: 600; cursor: pointer; transition: 0.15s ease; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
@@ -312,6 +315,7 @@
       <div class="header-actions">
         <span class="pill" id="liveClock">--:--:--</span>
         <span class="pill" id="syncPill">جاهز</span>
+        <button id="installAppButton" class="install-app-btn" type="button">⬇ تحميل التطبيق</button>
         <button id="btnOpenAdmin" type="button">لوحة الإدارة</button>
       </div>
     </header>
@@ -2425,6 +2429,37 @@
     setInterval(() => {
       if (!firebaseSyncBusy && !firebaseLoadBusy && document.visibilityState !== "hidden") loadFirebaseState();
     }, 10000);
+  </script>
+
+  <script>
+    // تثبيت تطبيق نفرتاري من نفس الموقع وبنفس قاعدة البيانات
+    (() => {
+      const btn = document.getElementById('installAppButton');
+      if (!btn) return;
+      let installPrompt = null;
+      const standalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      const refreshLabel = () => { btn.textContent = standalone() ? '✓ التطبيق مثبت' : '⬇ تحميل التطبيق'; btn.disabled = standalone(); };
+      window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        installPrompt = event;
+        btn.textContent = '⬇ تثبيت التطبيق';
+      });
+      window.addEventListener('appinstalled', () => { installPrompt = null; refreshLabel(); });
+      btn.addEventListener('click', async () => {
+        if (standalone()) { alert('تطبيق نفرتاري مثبت بالفعل على هذا الجهاز.'); return; }
+        if (installPrompt) {
+          installPrompt.prompt();
+          const choice = await installPrompt.userChoice;
+          if (choice && choice.outcome === 'accepted') { installPrompt = null; btn.textContent = '✓ جاري التثبيت'; }
+          return;
+        }
+        const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+        alert(isIOS
+          ? 'لتثبيت التطبيق: اضغط مشاركة من المتصفح، ثم اختر إضافة إلى الشاشة الرئيسية.'
+          : 'لتثبيت التطبيق: افتح قائمة المتصفح ⋮ ثم اختر تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية. إذا لم يظهر الخيار، افتح الموقع من Chrome وانتظر اكتمال تحميل الصفحة.');
+      });
+      refreshLabel();
+    })();
   </script>
 
   <script>
