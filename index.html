@@ -2326,17 +2326,19 @@
       const banner = document.getElementById('appUpdateBanner');
       const message = document.getElementById('appUpdateMessage');
       const button = document.getElementById('appUpdateButton');
+      let contentUpdateAvailable = false;
       const showUpdate = (worker) => {
-        waitingWorker = worker;
+        waitingWorker = worker || null;
+        contentUpdateAvailable = true;
         message.textContent = 'يتوفر تحديث جديد للبرنامج. اضغط لتطبيقه الآن.';
         banner.classList.add('show');
       };
       button.addEventListener('click', () => {
-        if (!waitingWorker) return;
         button.disabled = true;
         button.textContent = 'جاري التحديث...';
         message.textContent = 'جاري تثبيت التحديث، انتظر لحظات...';
-        waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+        if (waitingWorker) waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+        else if (contentUpdateAvailable) window.location.reload();
       });
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (refreshing) return;
@@ -2355,11 +2357,38 @@
             });
           });
           const checkForUpdate = () => registration.update().catch(() => {});
+          // افحص ملف الصفحة نفسه أيضًا، حتى تظهر التعديلات حتى لو لم يتغير عامل الخدمة.
+          let publishedPageSnapshot = '';
+          const checkPublishedPage = async () => {
+            if (document.visibilityState === 'hidden' || !navigator.onLine) return;
+            try {
+              const response = await fetch('./index.html?__update_check=' + Date.now(), { cache: 'no-store' });
+              if (!response.ok) return;
+              const latestHtml = await response.text();
+              if (!publishedPageSnapshot) {
+                publishedPageSnapshot = latestHtml;
+                return;
+              }
+              if (latestHtml !== publishedPageSnapshot) {
+                showUpdate(registration.waiting || null);
+                clearInterval(pageUpdateTimer);
+              }
+            } catch (_) {}
+          };
+          await checkPublishedPage();
+          const pageUpdateTimer = setInterval(checkPublishedPage, 60000);
           checkForUpdate();
           document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible') checkForUpdate();
+            if (document.visibilityState === 'visible') {
+              checkForUpdate();
+              checkPublishedPage();
+            }
           });
-          window.addEventListener('focus', checkForUpdate);
+          window.addEventListener('focus', () => {
+            checkForUpdate();
+            checkPublishedPage();
+          });
+          window.addEventListener('online', checkPublishedPage);
         } catch (error) {
           console.warn('تعذر تفعيل تحديثات التطبيق:', error);
         }
