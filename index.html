@@ -1774,9 +1774,10 @@
       for (let d = 1; d <= lastCheck; d++) {
         const date = prefix + String(d).padStart(2, "0");
         const override = (state.attendanceDays || {})[String(emp.id) + "_" + date];
-        const status = override && override.status;
+        const status = String(override && override.status || "").trim().toLowerCase();
         const friday = new Date(y, m - 1, d).getDay() === 5;
-        const isOff = friday || status === "off";
+        // قرار الإدارة بالحضور له الأولوية حتى لو اليوم جمعة أو توجد حالة تلقائية سابقة.
+        const isOff = status === "off" || (friday && status !== "present");
         const logs = dayLogs.get(date) || [];
         const inLogs = logs.filter(l => l.type === "in").sort((a,b) => new Date(a.timestamp) - new Date(b.timestamp));
         const outLogs = logs.filter(l => l.type === "out");
