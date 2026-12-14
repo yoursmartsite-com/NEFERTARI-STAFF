@@ -1237,6 +1237,7 @@
     let faceScanBusy = false;
     let blinkClosed = false;
     let liveBlinkReady = false;
+    let faceEnrollStreak = 0;
     let lastAutoAttendanceAt = 0;
     let autoAttendanceBusy = false;
 
@@ -1333,17 +1334,44 @@
       try {
         const found = await getFaceDescriptorFromVideo();
         if (!found) {
+          faceEnrollStreak = 0;
           const status = document.getElementById("faceEngineStatus");
-          if (status) status.textContent = "ضع وجهك أمام الكاميرا داخل الإطار";
+          if (status) status.textContent = "قرّب وجهك من الكاميرا وانظر إليها مباشرة";
           return;
         }
         updateBlink(found.ear);
         const emp = state.employees.find(x => String(x.id) === String(currentEmployee.id));
         if (!emp || !Array.isArray(emp.faceDescriptor)) {
+          const consent = document.getElementById("faceConsent");
           const status = document.getElementById("faceEngineStatus");
-          if (status) status.textContent = liveBlinkReady ? "تم رصد الرمش — اضغط تسجيل الوجه لأول مرة" : "ارمش بعينيك مرة واحدة لتأكيد وجودك أمام الكاميرا";
+          if (consent && consent.checked && emp) {
+            faceEnrollStreak++;
+            if (status) status.textContent = "تم رصد الوجه بوضوح — ثبّت وضعك لحظة (" + Math.min(faceEnrollStreak, 3) + "/3)";
+            if (faceEnrollStreak >= 3) {
+              emp.faceDescriptor = found.descriptor;
+              emp.faceConsentAt = new Date().toISOString();
+              emp.faceConsentVersion = "2026-12";
+              emp.faceRef = null;
+              emp.faceVerifiedAt = null;
+              emp.faceVerifiedUntil = null;
+              currentEmployee = emp;
+              currentSimilarity = 100;
+              saveState();
+              document.getElementById("btnSnapFace").classList.add("hidden");
+              document.getElementById("faceConsentWrap").classList.add("hidden");
+              document.getElementById("btnDeleteFace").classList.remove("hidden");
+              document.getElementById("empMetaTitle").textContent = "تم تسجيل بصمة الوجه الرقمية — التسجيل تلقائي";
+              showFeedback("workFeedback", "تم تسجيل بصمة وجهك بنجاح. يمكنك الآن استخدام الكاميرا للحضور والانصراف.", "ok");
+              if (status) { status.textContent = "تم تسجيل الوجه بنجاح"; status.className = "status-msg ok"; }
+              faceEnrollStreak = 0;
+            }
+          } else {
+            faceEnrollStreak = 0;
+            if (status) status.textContent = "وافق على تسجيل بصمة الوجه، ثم انظر للكاميرا مباشرة لثوانٍ";
+          }
           return;
         }
+        faceEnrollStreak = 0;
         const distance = faceDistance(emp.faceDescriptor, found.descriptor);
         const similarity = Math.max(0, Math.round((1 - distance) * 100));
         currentSimilarity = similarity;
@@ -1396,10 +1424,6 @@
       const found = await getFaceDescriptorFromVideo();
       if (!found) {
         showFeedback("workFeedback", "لم يتم العثور على وجه واضح. انظر للكاميرا مباشرة.", "warn");
-        return;
-      }
-      if (!liveBlinkReady) {
-        showFeedback("workFeedback", "ارمش بعينيك مرة واحدة أمام الكاميرا ثم اضغط تسجيل الوجه.", "warn");
         return;
       }
       const emp = state.employees.find(x => String(x.id) === String(currentEmployee.id));
