@@ -599,6 +599,11 @@
         <!-- تبويب 1: الحضور -->
         <div id="tabAttendance">
           <div class="card" style="margin-bottom:16px"><div class="card-title">تقويم الإدارة للتحكم الكامل في الحضور والغياب</div><div class="grid-2"><div class="field"><label>الموظف</label><select id="adminCalendarEmployee"></select></div><div class="field"><label>الشهر</label><input id="adminCalendarMonth" type="month"></div></div><p style="color:var(--muted);font-size:.8rem">اضغط على اليوم لتغيير حالته: تلقائي ← حضور ← غياب ← مرضي ← راحة/عطلة. الجمعة تُحسب راحة تلقائيًا. أي جمعة أو يوم راحة/عطلة عليه بصمتا حضور وانصراف يُضاف له أجر يوم كامل فوق الأساسي.</p><div id="adminAttendanceCalendar" class="payroll-calendar"></div><div id="adminCalendarSummary" class="status-msg"></div></div>
+          <div class="card" style="margin:14px 0;border:1px solid #9b792f">
+            <div class="card-title"><span>حالة العاملين بالموقع (GPS مباشر)</span><button type="button" onclick="refreshLiveLocations()">تحديث الآن</button></div>
+            <p style="font-size:.8rem;color:var(--muted)">تظهر الحالة عند فتح العامل للبرنامج والسماح بالوصول للموقع. الموقع لا يتحدث إذا أغلق العامل البرنامج أو انقطع الإنترنت.</p>
+            <div id="liveLocationsGrid" class="on-duty-grid"><div class="empty-state">جارٍ تحميل مواقع العاملين...</div></div>
+          </div>
           <div style="margin-bottom:18px">
             <div class="card-title">
               <span>المتواجدون حالياً في العمل</span>
@@ -936,6 +941,10 @@
     let currentCoords = null;
     let videoStream = null;
     let inspectingLogId = null;
+    let liveLocationWatchId = null;
+    let lastLiveLocationWrite = 0;
+    let liveLocationPollTimer = null;
+    let liveLocationsCache = {};
 
     function loadState() {
       try {
@@ -1116,6 +1125,70 @@
       }
     }
 
+ 
+    function liveLocationUrl(empId) {
+      const base=(state.settings.firebaseUrl||"").trim().replace(/\/+$/,"");
+      return base ? base+"/live_locations/"+encodeURIComponent(String(empId))+".json" : "";
+    }
+    function startLiveLocationTracking() {
+      stopLiveLocationTracking();
+      if (!currentEmployee || !navigator.geolocation) return;
+      const status=document.getElementById("gpsStatus");
+      if(status) status.textContent="جارٍ تحديد موقعك لمشاركته مع الإدارة...";
+      liveLocationWatchId=navigator.geolocation.watchPosition(async pos=>{
+        if(!currentEmployee) return;
+        const coords={lat:pos.coords.latitude,lng:pos.coords.longitude,accuracy:Math.round(pos.coords.accuracy||0)};
+        currentCoords=coords;
+        const distance=distanceFromWork(coords);
+        paintGpsStatus(coords,distance);
+        const now=Date.now();
+        if(now-lastLiveLocationWrite<15000) return;
+        lastLiveLocationWrite=now;
+        const url=liveLocationUrl(currentEmployee.id);
+        if(!url) return;
+        const payload={empId:String(currentEmployee.id),empName:currentEmployee.name,lat:coords.lat,lng:coords.lng,accuracy:coords.accuracy,distance,inside:distance!=null&&distance<=Number(state.settings.radius||250),updatedAt:now};
+        try { await fetch(url,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)}); }
+        catch(err) { const el=document.getElementById("gpsStatus"); if(el) el.textContent="الموقع محدد لكن تعذر إرساله للإدارة — تحقق من الإنترنت"; }
+      },err=>{
+        const el=document.getElementById("gpsStatus");
+        if(el) { el.textContent=err.code===1?"اسمح بمشاركة الموقع ليظهر موقعك للإدارة":"تعذر تحديث موقعك — تأكد من تشغيل GPS"; el.style.color="var(--warning)"; }
+      },{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+    }
+    function stopLiveLocationTracking() {
+      if(liveLocationWatchId!==null&&navigator.geolocation) navigator.geolocation.clearWatch(liveLocationWatchId);
+      liveLocationWatchId=null;
+    }
+    async function refreshLiveLocations() {
+      const base=(state.settings.firebaseUrl||"").trim().replace(/\/+$/,"");
+      if(!base) return;
+      try {
+        const res=await fetch(base+"/live_locations.json",{cache:"no-store"});
+        if(!res.ok) throw new Error("HTTP "+res.status);
+        liveLocationsCache=await res.json()||{};
+        renderLiveLocations();
+      } catch(err) {
+        const box=document.getElementById("liveLocationsGrid");
+        if(box) box.innerHTML='<div class="empty-state">تعذر تحميل المواقع من السحابة</div>';
+      }
+    }
+    function renderLiveLocations() {
+      const box=document.getElementById("liveLocationsGrid");
+      if(!box) return;
+      const now=Date.now(), employees=state.employees||[];
+      if(!employees.length){box.innerHTML='<div class="empty-state">لا يوجد عمال مسجلون</div>';return;}
+      box.innerHTML=employees.map(emp=>{
+        const p=liveLocationsCache&&liveLocationsCache[emp.id];
+        const fresh=p&&now-Number(p.updatedAt||0)<=90000;
+        const inside=fresh&&p.inside===true;
+        const status=!fresh?"غير متصل / لا يوجد تحديث":inside?"داخل المقر":"خارج المقر";
+        const color=!fresh?"#64748b":inside?"#047857":"#b91c1c";
+        const dist=fresh&&Number.isFinite(Number(p.distance))?"المسافة "+Math.round(Number(p.distance))+" متر":"المسافة غير متاحة";
+        const accuracy=fresh?"دقة GPS ±"+Math.round(Number(p.accuracy||0))+" متر":"";
+        const time=fresh?new Date(Number(p.updatedAt)).toLocaleTimeString("ar-EG"):"—";
+        return '<div class="duty-card" style="border-inline-start:4px solid '+color+'"><div style="min-width:0"><div style="font-weight:800">'+escapeHtml(emp.name)+'</div><div style="font-size:.82rem;color:'+color+';font-weight:700">'+status+'</div><div style="font-size:.75rem;color:var(--muted)">'+dist+' • '+accuracy+'</div><div style="font-size:.72rem;color:var(--muted)">آخر تحديث: '+time+'</div></div></div>';
+      }).join("");
+    }
+
     function showFeedback(id, msg, type = "") {
       const box = document.getElementById(id);
       box.textContent = msg;
@@ -1218,9 +1291,11 @@
       document.getElementById("faceConsent").checked = false;
       document.getElementById("workFeedback").classList.add("hidden");
       showEmployeeSection("checkin");
+      startLiveLocationTracking();
     }
 
     window.logoutEmployee = () => {
+      stopLiveLocationTracking();
       stopCamera();
       currentEmployee = null;
       document.getElementById("pinInput").value = "";
@@ -1800,6 +1875,7 @@
     });
 
     function renderAdminPanel() {
+      refreshLiveLocations();
       const latestByEmp = new Map();
       [...state.logs].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp)).forEach((l) => latestByEmp.set(l.empId, l));
       const onDuty = [...latestByEmp.values()].filter((l) => l.type === "in");
@@ -1822,6 +1898,7 @@
         : filtered.map((l) => `<tr><td><img class="avatar" src="${l.photo || ""}" alt="${l.empName}" onclick="openInspectModal('${l.id}')" style="cursor:pointer;" /></td><td>${l.empName}</td><td>${l.pin}</td><td>${l.type === "in" ? "حضور" : "انصراف"}</td><td>${new Date(l.timestamp).toLocaleString("ar-EG")}</td><td>${l.similarity}%</td><td>${l.location}</td><td>${badgeMap[l.approval] || badgeMap.approved}${l.type === "in" && l.lateMinutes ? `<div style="color:#fca5a5;font-size:.75rem;margin-top:4px;">تأخير ${l.lateMinutes} د — خصم ${(l.lateDeduction || 0).toFixed(2)} ج</div>` : l.type === "out" && l.earlyMinutes ? `<div style="color:#fcd34d;font-size:.75rem;margin-top:4px;">انصراف مبكر ${l.earlyMinutes} د</div>` : ""}</td><td><button type="button" onclick="openInspectModal('${l.id}')">فحص</button> <button type="button" class="warning" onclick="openEditAttendance('${l.id}')">تعديل السجل</button></td></tr>`).join("");
 
       renderEmployeesCards();
+      renderLiveLocations();
       renderAdminLeaveRequests();
       renderAdminAttendanceCalendar();
     }
@@ -2260,6 +2337,7 @@
       state.settings.firebaseUrl = document.getElementById("setFirebaseUrl").value.trim();
       saveState();
       checkGps();
+    liveLocationPollTimer=setInterval(()=>{ if(!document.getElementById("adminPanel").classList.contains("hidden")) refreshLiveLocations(); },15000);
       alert("تم حفظ الإعدادات بنجاح");
     });
 
