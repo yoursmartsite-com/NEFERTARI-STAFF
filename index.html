@@ -2129,7 +2129,7 @@
           extra: 0,
           bonus: 0,
           bonusPct: "",
-          workDays: 30,
+          workDays: Math.max(1, Number(document.getElementById("admPayWorkDays").value || 30)),
           presentDays: 0,
           absentDays: 0,
           sickDays: 0,
