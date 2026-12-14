@@ -309,7 +309,22 @@
   
     .developer-credit{margin:18px auto 10px;padding:12px 14px;text-align:center;color:#94a3b8;font-size:.78rem;border-top:1px solid #334155;max-width:1120px;line-height:1.8}
     .developer-credit strong{color:#fbbf24;font-weight:700}
-</style>
+
+    /* شاشة دخول الموظف: استغلال مساحة الهاتف وتوسيط لوحة الكود */
+    @media (max-width: 700px) {
+      body { min-height:100dvh; }
+      .container { min-height:100dvh; display:flex; flex-direction:column; padding:10px 12px max(18px, env(safe-area-inset-bottom)); }
+      .container > header { flex:0 0 auto; margin-bottom:8px; padding:10px 12px; }
+      #employeePortal { flex:1 0 auto; min-height:0; display:flex; flex-direction:column; justify-content:center; }
+      #pinCard { width:min(100%, 420px); margin:0 auto; padding:18px 16px; }
+      #pinCard .card-title { margin-bottom:8px; }
+      #pinCard .pin-display { margin:10px 0; }
+      #pinCard .numpad { gap:8px; margin-top:8px; }
+      #pinCard .numpad button { min-height:48px; padding:10px; }
+      #employeeWorkCard { width:100%; }
+    }
+
+  </style>
 </head>
 <body>
   <div id="appUpdateBanner" class="app-update-banner" role="status" aria-live="polite"><p id="appUpdateMessage">يتوفر تحديث جديد للبرنامج.</p><button id="appUpdateButton" type="button">تحديث الآن</button></div>
