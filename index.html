@@ -1804,16 +1804,16 @@
           lateDeduction += (base / (workDays * shiftMinutes)) * minutesLate;
         }
       }
-      // اليومية: لا يُصرف الراتب الشهري كاملًا مقدمًا؛ المستحق هو أيام الحضور الفعلية.
-      // اليوم المرضي يُصرف منه 75% وفق السياسة الحالية، والغياب لا يُخصم مرة ثانية لأنه غير مضاف للأجر أصلًا.
-      absenceMoney = 0;
+      // اليومية: المستحق هو أجر أيام الحضور الفعلية فقط.
+      // كل يوم غياب عليه جزاء يعادل 3 أيام من اليومية، بالإضافة إلى عدم استحقاق أجر يوم الغياب.
+      absenceMoney = dayRate * 3 * absent;
       sickMoney = dayRate * 0.25 * sick;
       const extraPay = dayRate * extraDays;
       const earnedAttendance = dayRate * present;
       const earnedSick = dayRate * sick - sickMoney;
       const gross = earnedAttendance + earnedSick + extraPay;
-      const deductions = sickMoney + lateDeduction;
-      return { base, workDays, dayRate, present, absent, sick, extraDays, extraPay, earnedAttendance, absenceMoney, sickMoney, lateMinutesTotal, lateDeduction, deductions, gross, net: gross - lateDeduction };
+      const deductions = absenceMoney + sickMoney + lateDeduction;
+      return { base, workDays, dayRate, present, absent, sick, extraDays, extraPay, earnedAttendance, absenceMoney, sickMoney, lateMinutesTotal, lateDeduction, deductions, gross, net: gross - deductions };
     }
 
     function renderEmployeePayroll() {
