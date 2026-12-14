@@ -1224,7 +1224,14 @@
       if (!emp) {
         submitBtn.disabled = true;
         showFeedback("pinFeedback", "جارٍ تحميل أكواد الموظفين من السحابة...", "warn");
-        const cloudLoaded = await firebaseLoadPromise;
+        // أعد المحاولة عند كل محاولة دخول؛ لا تعتمد على نتيجة تحميل قديمة فشلت عند فتح الصفحة.
+        let cloudLoaded = false;
+        if (firebaseLoadBusy) {
+          cloudLoaded = await firebaseLoadPromise;
+        } else {
+          firebaseLoadPromise = loadFirebaseState();
+          cloudLoaded = await firebaseLoadPromise;
+        }
         emp = state.employees.find((e) => String(e.pin).trim() === pin);
         submitBtn.disabled = false;
         if (!emp) {
