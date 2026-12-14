@@ -1639,7 +1639,8 @@
       const dayRate = base / workDays;
       const lastDay = new Date(y, m, 0).getDate();
       const now = new Date();
-      const lastCheck = y === now.getFullYear() && m === now.getMonth() + 1 ? Math.max(0, now.getDate() - 1) : lastDay;
+      const isCurrentMonth = y === now.getFullYear() && m === now.getMonth() + 1;
+      const lastCheck = isCurrentMonth ? now.getDate() : lastDay;
       const prefix = String(y) + "-" + String(m).padStart(2, "0") + "-";
       const dayLogs = new Map();
       state.logs.filter(l => String(l.empId) === String(emp.id) && l.approval !== "rejected").forEach(l => {
@@ -1665,6 +1666,9 @@
         const outLogs = logs.filter(l => l.type === "out");
         const hasIn = inLogs.length > 0;
         const hasFullShift = hasIn && outLogs.length > 0;
+        // لا نحسب اليوم الحالي غيابًا تلقائيًا قبل انتهاء الوردية،
+        // لكن نحترم أي حالة حددتها الإدارة يدويًا في التقويم.
+        if (isCurrentMonth && d === now.getDate() && !status && !hasIn) continue;
         if (isOff) {
           if (hasFullShift) extraDays++;
           continue;
