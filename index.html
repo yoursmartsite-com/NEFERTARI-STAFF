@@ -382,7 +382,7 @@
           </label>
           <button type="button" id="btnDeleteFace" class="hidden" style="display:block;margin:8px auto;background:#7f1d1d;border-color:#991b1b;">إلغاء بصمة وجهي وحذفها</button>
           <div id="faceEngineStatus" class="status-msg warn">جارٍ تجهيز نظام التعرف على الوجه...</div>
-          <div style="text-align:center;color:var(--muted);font-size:.82rem;margin-top:8px;">بصمة الوجه الرقمية محفوظة على هذا الجهاز فقط ولا تُرفع إلى السحابة. بعد التسجيل يكفي النظر للكاميرا والرمش مرة واحدة؛ ويُسجل الحضور أو الانصراف تلقائيًا داخل نطاق المقر وفي الموعد المحدد.</div>
+          <div style="text-align:center;color:var(--muted);font-size:.82rem;margin-top:8px;">بصمة الوجه الرقمية محفوظة على هذا الجهاز فقط ولا تُرفع إلى السحابة. بعد التسجيل يكفي النظر للكاميرا؛ ويُسجل الحضور أو الانصراف تلقائيًا بعد مطابقة الوجه والتحقق من الموقع والموعد.</div>
           <div id="workFeedback" class="status-msg hidden"></div>
         </section>
 
@@ -1310,8 +1310,6 @@
     let faceModelsPromise = null;
     let faceScanTimer = null;
     let faceScanBusy = false;
-    let blinkClosed = false;
-    let liveBlinkReady = false;
     let faceEnrollStreak = 0;
     let lastAutoAttendanceAt = 0;
     let autoAttendanceBusy = false;
@@ -1365,8 +1363,6 @@
         videoStream = null;
       }
       faceScanBusy = false;
-      blinkClosed = false;
-      liveBlinkReady = false;
     }
 
     function startFaceScanner() {
@@ -1375,20 +1371,12 @@
       scanFaceFrame();
     }
 
-    function eyeRatio(points) {
-      const d = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
-      return (d(points[1],points[5]) + d(points[2],points[4])) / Math.max(0.001, 2*d(points[0],points[3]));
-    }
-
     async function getFaceDescriptorFromVideo() {
       const video = document.getElementById("videoEl");
       if (!window.faceapi || !video || !video.videoWidth) return null;
       const result = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.55 })).withFaceLandmarks().withFaceDescriptor();
       if (!result) return null;
-      const landmarks = result.landmarks;
-      const left = landmarks.getLeftEye(), right = landmarks.getRightEye();
-      const ear = (eyeRatio(left) + eyeRatio(right)) / 2;
-      return { descriptor: Array.from(result.descriptor), ear };
+      return { descriptor: Array.from(result.descriptor) };
     }
 
     function faceDistance(a,b) {
@@ -1396,11 +1384,6 @@
       let sum = 0;
       for (let i=0;i<128;i++) sum += (Number(a[i])-Number(b[i])) ** 2;
       return Math.sqrt(sum);
-    }
-
-    function updateBlink(ear) {
-      if (ear < 0.205) blinkClosed = true;
-      else if (blinkClosed && ear > 0.235) { liveBlinkReady = true; blinkClosed = false; }
     }
 
     async function scanFaceFrame() {
@@ -1414,7 +1397,6 @@
           if (status) status.textContent = "قرّب وجهك من الكاميرا وانظر إليها مباشرة";
           return;
         }
-        updateBlink(found.ear);
         const emp = state.employees.find(x => String(x.id) === String(currentEmployee.id));
         if (!emp || !Array.isArray(emp.faceDescriptor)) {
           const consent = document.getElementById("faceConsent");
@@ -1452,10 +1434,10 @@
         currentSimilarity = similarity;
         const status = document.getElementById("faceEngineStatus");
         if (distance <= 0.48) {
-          if (status) { status.textContent = liveBlinkReady ? "تم التعرف عليك — جارٍ التحقق من الموقع والموعد" : "تم التعرف على الوجه — ارمش مرة واحدة للتأكيد"; status.className = "status-msg ok"; }
-          if (liveBlinkReady && Date.now()-lastAutoAttendanceAt > 12000) {
+          if (status) { status.textContent = "تم التعرف على الوجه — جارٍ التحقق من الموقع والموعد"; status.className = "status-msg ok"; }
+          if (Date.now()-lastAutoAttendanceAt > 12000) {
             const done = await tryAutomaticAttendance(similarity);
-            if (done) { lastAutoAttendanceAt = Date.now(); liveBlinkReady = false; }
+            if (done) lastAutoAttendanceAt = Date.now();
           }
         } else {
           if (status) { status.textContent = "الوجه غير مطابق للحساب المسجل"; status.className = "status-msg err"; }
@@ -1515,10 +1497,9 @@
       document.getElementById("btnSnapFace").classList.add("hidden");
       document.getElementById("faceConsentWrap").classList.add("hidden");
       document.getElementById("empMetaTitle").textContent = "تم تسجيل بصمة الوجه الرقمية — التسجيل تلقائي";
-      showFeedback("workFeedback", "تم تسجيل بصمة وجهك بنجاح. من الآن يكفي النظر للكاميرا والرمش عند الحضور والانصراف.", "ok");
+      showFeedback("workFeedback", "تم تسجيل بصمة وجهك بنجاح. من الآن يكفي النظر للكاميرا عند الحضور والانصراف.", "ok");
       const status = document.getElementById("faceEngineStatus");
       if (status) { status.textContent = "تم حفظ البصمة الرقمية بنجاح"; status.className = "status-msg ok"; }
-      liveBlinkReady = false;
     });
 
     async function tryAutomaticAttendance(similarity) {
@@ -1562,7 +1543,7 @@
           empId: currentEmployee.id, empName: currentEmployee.name, pin: currentEmployee.pin,
           type, timestamp: now.toISOString(), similarity, ...timing, lateDeduction,
           location: currentCoords.lat.toFixed(5) + ", " + currentCoords.lng.toFixed(5) + " (" + dist + "م)",
-          photo: null, method: "face-auto-blink-gps", approval: "approved", adminNote: "تسجيل تلقائي بعد مطابقة الوجه والرمش والموقع"
+          photo: null, method: "face-auto-gps", approval: "approved", adminNote: "تسجيل تلقائي بعد مطابقة الوجه والموقع"
         };
         state.logs.unshift(log);
         saveState();
