@@ -971,11 +971,16 @@
     }
 
     let firebaseSyncBusy = false;
+    let firebaseSyncPending = false;
     async function syncFirebaseIfConfigured() {
       const baseUrl = (state.settings.firebaseUrl || "").trim().replace(/\/+$/, "");
       const pill = document.getElementById("syncPill");
-      if (!baseUrl || firebaseSyncBusy) {
-        if (!baseUrl) pill.textContent = "تخزين محلي";
+      if (!baseUrl) {
+        pill.textContent = "تخزين محلي";
+        return;
+      }
+      if (firebaseSyncBusy) {
+        firebaseSyncPending = true;
         return;
       }
       firebaseSyncBusy = true;
@@ -992,6 +997,10 @@
         pill.title = "سبب فشل المزامنة: " + (err?.message || "خطأ اتصال") + " — راجع صلاحيات Firebase Realtime Database.";
       } finally {
         firebaseSyncBusy = false;
+        if (firebaseSyncPending) {
+          firebaseSyncPending = false;
+          syncFirebaseIfConfigured();
+        }
       }
     }
 
@@ -1026,7 +1035,7 @@
             remote.leaves.forEach((x) => leaveById.set(String(x.id), x));
             state.leaves = [...leaveById.values()];
           }
-          if (remote && remote.attendanceDays) state.attendanceDays = { ...(remote.attendanceDays || {}), ...(state.attendanceDays || {}) };
+          if (remote && remote.attendanceDays) state.attendanceDays = { ...(state.attendanceDays || {}), ...(remote.attendanceDays || {}) };
           if (remote) {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
             if (!document.getElementById("adminPanel").classList.contains("hidden")) {
