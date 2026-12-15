@@ -773,6 +773,19 @@
             </div>
           </div>
 
+          <div class="card" style="background:var(--surface-2);margin:16px 0;">
+            <div class="card-title">تسجيل جزاء على عامل</div>
+            <div class="grid-2">
+              <div class="field"><label>العامل</label><select id="penaltyEmployee"></select></div>
+              <div class="field"><label>شهر الخصم</label><input type="month" id="penaltyMonth"></div>
+              <div class="field"><label>قيمة الجزاء بالجنيه</label><input type="number" id="penaltyAmount" min="0.01" step="0.01" placeholder="مثال: 200"></div>
+              <div class="field"><label>سبب الجزاء</label><input type="text" id="penaltyReason" maxlength="180" placeholder="اكتب سبب الجزاء"></div>
+            </div>
+            <button type="button" class="danger" id="btnAddPenalty">تسجيل الجزاء وخصمه من الراتب</button>
+            <div id="penaltyFeedback" class="status-msg hidden"></div>
+            <div class="card-title" style="margin-top:16px;">جزاءات الشهر المحدد</div>
+            <div id="penaltiesList"></div>
+          </div>
           <div class="table-wrap">
             <table>
               <thead>
@@ -985,6 +998,7 @@
           logs: Array.isArray(parsed.logs) ? parsed.logs.map((log) => log && log.approval === "pending" ? { ...log, approval: "approved", adminNote: log.adminNote || "اعتماد تلقائي بعد التحقق من الموقع" } : log) : [],
           leaves: Array.isArray(parsed.leaves) ? parsed.leaves : [],
           attendanceDays: parsed.attendanceDays && typeof parsed.attendanceDays === "object" ? parsed.attendanceDays : {},
+          penalties: Array.isArray(parsed.penalties) ? parsed.penalties : [],
           settings: { ...defaultState.settings, ...(parsed.settings || {}) }
         };
       } catch {
@@ -1026,7 +1040,7 @@
         const response = await fetch(`${baseUrl}/attendance_system.json`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ updatedAt: Date.now(), logs: state.logs, employees: state.employees.map((emp) => { const safe = { ...emp }; delete safe.faceDescriptor; delete safe.faceConsentAt; delete safe.faceConsentVersion; delete safe.faceRef; return safe; }), leaves: state.leaves || [], attendanceDays: state.attendanceDays || {} })
+          body: JSON.stringify({ updatedAt: Date.now(), logs: state.logs, employees: state.employees.map((emp) => { const safe = { ...emp }; delete safe.faceDescriptor; delete safe.faceConsentAt; delete safe.faceConsentVersion; delete safe.faceRef; return safe; }), leaves: state.leaves || [], attendanceDays: state.attendanceDays || {}, penalties: state.penalties || [] })
         });
         if (!response.ok) throw new Error("HTTP " + response.status);
         pill.textContent = "تمت المزامنة";
@@ -1074,6 +1088,7 @@
             state.leaves = [...leaveById.values()];
           }
           if (remote && remote.attendanceDays) state.attendanceDays = { ...(state.attendanceDays || {}), ...(remote.attendanceDays || {}) };
+          if (remote && Array.isArray(remote.penalties)) { const penaltyMap = new Map((state.penalties || []).map(x => [String(x.id), x])); remote.penalties.forEach(x => penaltyMap.set(String(x.id), x)); state.penalties = [...penaltyMap.values()]; }
           if (remote) {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
             if (!document.getElementById("adminPanel").classList.contains("hidden")) {
@@ -1767,6 +1782,7 @@
         dayLogs.get(date).push(l);
       });
       let present = 0, absent = 0, sick = 0, extraDays = 0, absenceMoney = 0, sickMoney = 0, lateDeduction = 0, lateMinutesTotal = 0;
+      const manualPenalty = (state.penalties || []).filter(x => String(x.empId) === String(emp.id) && String(x.month || "").slice(0,7) === prefix.slice(0,7)).reduce((sum,x) => sum + Math.max(0, Number(x.amount) || 0), 0);
       const shiftStart = timeToMinutes(emp.shiftStart || state.settings.shiftStart || "08:00");
       const shiftEnd = timeToMinutes(emp.shiftEnd || state.settings.shiftEnd || "16:00");
       const shiftMinutes = Math.max(1, shiftEnd - shiftStart);
@@ -1812,8 +1828,8 @@
       const earnedAttendance = dayRate * present;
       const earnedSick = dayRate * sick - sickMoney;
       const gross = earnedAttendance + earnedSick + extraPay;
-      const deductions = absenceMoney + sickMoney + lateDeduction;
-      return { base, workDays, dayRate, present, absent, sick, extraDays, extraPay, earnedAttendance, absenceMoney, sickMoney, lateMinutesTotal, lateDeduction, deductions, gross, net: gross - deductions };
+      const deductions = absenceMoney + sickMoney + lateDeduction + manualPenalty;
+      return { base, workDays, dayRate, present, absent, sick, extraDays, extraPay, earnedAttendance, absenceMoney, sickMoney, lateMinutesTotal, lateDeduction, manualPenalty, deductions, gross, net: gross - deductions };
     }
 
     function renderEmployeePayroll() {
@@ -1845,7 +1861,7 @@
       document.getElementById("payrollSickMoney").textContent = fmt(result.sickMoney);
       document.getElementById("payrollLateMinutes").textContent = Number(result.lateMinutesTotal || 0).toLocaleString("en-US");
       document.getElementById("payrollLateMoney").textContent = fmt(result.lateDeduction);
-      document.getElementById("payrollOtherDeductions").textContent = "0.00";
+      document.getElementById("payrollOtherDeductions").textContent = fmt(result.manualPenalty);
     }
 
     document.getElementById("payrollMonth").addEventListener("change", renderEmployeePayroll);
@@ -2066,6 +2082,14 @@
       loadPayrollFormForEmployee(empId);
     };
 
+    function renderPenaltiesList() {
+      const box = document.getElementById("penaltiesList"); if (!box) return;
+      const month = document.getElementById("penaltyMonth")?.value || document.getElementById("adminCalendarMonth")?.value || new Date().toISOString().slice(0,7);
+      const rows = (state.penalties || []).filter(x => String(x.month || "").slice(0,7) === month).sort((a,b) => b.createdAt-a.createdAt);
+      box.innerHTML = rows.length ? rows.map(x => { const emp=state.employees.find(e=>String(e.id)===String(x.empId)); return `<div class="uniform-item"><b>${escapeHtml(emp?.name || x.empName || "عامل")}</b><div>${escapeHtml(x.reason || "جزاء إداري")} — ${Number(x.amount||0).toFixed(2)} جنيه</div><small>${escapeHtml(x.date || month)}</small> <button type="button" class="danger" data-delete-penalty="${escapeHtml(x.id)}">حذف الجزاء</button></div>`; }).join("") : `<div class="empty-state">لا توجد جزاءات مسجلة لهذا الشهر.</div>`;
+      box.querySelectorAll("[data-delete-penalty]").forEach(b => b.addEventListener("click", () => { if (!confirm("تأكيد حذف الجزاء وإرجاع قيمته للراتب؟")) return; state.penalties = (state.penalties||[]).filter(x=>String(x.id)!==b.dataset.deletePenalty); saveState(); renderPenaltiesList(); }));
+    }
+
     function renderAdminPayrollSection() {
       const sel = document.getElementById("admPayEmpSelect");
       const prevVal = sel.value;
@@ -2073,6 +2097,10 @@
       if (prevVal && state.employees.some(e => e.id === prevVal)) sel.value = prevVal;
       if (sel.value) loadPayrollFormForEmployee(sel.value);
       const monthValue = document.getElementById("adminCalendarMonth").value || new Date().toISOString().slice(0,7);
+      const penaltySel = document.getElementById("penaltyEmployee");
+      if (penaltySel) { const old = penaltySel.value; penaltySel.innerHTML = state.employees.map(e => `<option value="${String(e.id).replace(/"/g,"&quot;")}">${escapeHtml(e.name)} — ${escapeHtml(e.pin)}</option>`).join(""); if (state.employees.some(e => String(e.id) === old)) penaltySel.value = old; }
+      if (document.getElementById("penaltyMonth") && !document.getElementById("penaltyMonth").value) document.getElementById("penaltyMonth").value = monthValue;
+      renderPenaltiesList();
       const parts = monthValue.split("-").map(Number), y = parts[0], m = parts[1];
       const tbody = document.getElementById("adminPayrollSummaryBody");
       tbody.innerHTML = state.employees.map(e => {
@@ -2106,6 +2134,16 @@
     };
 
     document.getElementById("admPayEmpSelect").addEventListener("change", (e) => loadPayrollFormForEmployee(e.target.value));
+    document.getElementById("penaltyMonth").value = new Date().toISOString().slice(0,7);
+    document.getElementById("penaltyMonth").addEventListener("change", renderPenaltiesList);
+    document.getElementById("btnAddPenalty").addEventListener("click", () => {
+      const empId=document.getElementById("penaltyEmployee").value, emp=state.employees.find(e=>String(e.id)===String(empId));
+      const month=document.getElementById("penaltyMonth").value, amount=Number(document.getElementById("penaltyAmount").value), reason=document.getElementById("penaltyReason").value.trim();
+      const feedback=document.getElementById("penaltyFeedback");
+      if(!emp||!month||!Number.isFinite(amount)||amount<=0||!reason){feedback.textContent="اختار العامل والشهر واكتب قيمة الجزاء وسببه.";feedback.className="status-msg err";return;}
+      state.penalties=state.penalties||[]; state.penalties.push({id:"penalty_"+Date.now()+"_"+Math.random().toString(36).slice(2,7),empId:String(emp.id),empName:emp.name,month,date:new Date().toISOString().slice(0,10),amount:Math.round(amount*100)/100,reason,createdAt:Date.now()});
+      document.getElementById("penaltyAmount").value="";document.getElementById("penaltyReason").value="";saveState();renderPenaltiesList();feedback.textContent="تم تسجيل الجزاء وسيظهر خصمه في صافي راتب العامل لهذا الشهر.";feedback.className="status-msg ok";
+    });
     document.getElementById("admEmpShiftPreset").addEventListener("change", (e) => {
       const start = document.getElementById("admEmpShiftStart");
       const end = document.getElementById("admEmpShiftEnd");
