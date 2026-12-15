@@ -674,7 +674,7 @@
           <div class="card" style="margin-bottom:16px"><div class="card-title">تقويم الإدارة للتحكم الكامل في الحضور والغياب</div><div class="grid-2"><div class="field"><label>الموظف</label><select id="adminCalendarEmployee"></select></div><div class="field"><label>الشهر</label><input id="adminCalendarMonth" type="month"></div></div><p style="color:var(--muted);font-size:.8rem">اضغط على اليوم لتغيير حالته: تلقائي ← حضور ← غياب ← مرضي ← راحة/عطلة. الجمعة تُحسب راحة تلقائيًا. أي جمعة أو يوم راحة/عطلة عليه بصمتا حضور وانصراف يُضاف له أجر يوم كامل فوق الأساسي.</p><div id="adminAttendanceCalendar" class="payroll-calendar"></div><div id="adminCalendarSummary" class="status-msg"></div></div>
           <div class="card" style="margin:14px 0;border:1px solid #9b792f">
             <div class="card-title"><span>حالة العاملين بالموقع (GPS مباشر)</span><button type="button" onclick="refreshLiveLocations()">تحديث الآن</button></div>
-            <p style="font-size:.8rem;color:var(--muted)">تظهر الحالة عند فتح العامل للبرنامج والسماح بالوصول للموقع. الموقع لا يتحدث إذا أغلق العامل البرنامج أو انقطع الإنترنت.</p>
+            <p style="font-size:.8rem;color:var(--muted)">تتحدث القائمة تلقائياً كل 15 ثانية. تظهر حالة العامل عند فتح البرنامج والسماح بالـGPS؛ إذا توقف إرسال الموقع لأكثر من 90 ثانية ستظهر الحالة: لا توجد إشارة حديثة.</p>
             <div id="liveLocationsGrid" class="on-duty-grid"><div class="empty-state">جارٍ تحميل مواقع العاملين...</div></div>
           </div>
           <div style="margin-bottom:18px">
@@ -1330,14 +1330,20 @@
         const p=liveLocationsCache&&liveLocationsCache[emp.id];
         const fresh=p&&now-Number(p.updatedAt||0)<=90000;
         const inside=fresh&&p.inside===true;
-        const status=!fresh?"غير متصل / لا يوجد تحديث":inside?"داخل المقر":"خارج المقر";
+        const status=!fresh?"لا توجد إشارة حديثة":inside?"داخل الموقع ✓":"خارج الموقع ✕";
         const color=!fresh?"#64748b":inside?"#047857":"#b91c1c";
         const dist=fresh&&Number.isFinite(Number(p.distance))?"المسافة "+Math.round(Number(p.distance))+" متر":"المسافة غير متاحة";
         const accuracy=fresh?"دقة GPS ±"+Math.round(Number(p.accuracy||0))+" متر":"";
-        const time=fresh?new Date(Number(p.updatedAt)).toLocaleTimeString("ar-EG"):"—";
+        const time=fresh?new Date(Number(p.updatedAt)).toLocaleString("ar-EG"):"لا يوجد تحديث";
         return '<div class="duty-card" style="border-inline-start:4px solid '+color+'"><div style="min-width:0"><div style="font-weight:800">'+escapeHtml(emp.name)+'</div><div style="font-size:.82rem;color:'+color+';font-weight:700">'+status+'</div><div style="font-size:.75rem;color:var(--muted)">'+dist+' • '+accuracy+'</div><div style="font-size:.72rem;color:var(--muted)">آخر تحديث: '+time+'</div></div></div>';
       }).join("");
     }
+
+    // تحديث مواقع العاملين تلقائياً أثناء فتح لوحة الإدارة
+    if(!liveLocationPollTimer) liveLocationPollTimer=setInterval(()=>{
+      const panel=document.getElementById("adminPanel");
+      if(panel&&!panel.classList.contains("hidden")) refreshLiveLocations();
+    },15000);
 
     function showFeedback(id, msg, type = "") {
       const box = document.getElementById(id);
