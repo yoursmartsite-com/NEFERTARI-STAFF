@@ -327,7 +327,46 @@
       #employeeWorkCard { width:100%; }
     }
 
-  </style>
+  
+    /* Accounting form visibility fix: keep all controls readable in the dark admin theme */
+    #tabAccounting { color: var(--text) !important; color-scheme: dark; }
+    #tabAccounting .card { background: var(--surface) !important; color: var(--text) !important; border-color: var(--border) !important; }
+    #tabAccounting .card-title,
+    #tabAccounting label,
+    #tabAccounting .field,
+    #tabAccounting strong,
+    #tabAccounting th,
+    #tabAccounting td { color: var(--text) !important; }
+    #tabAccounting input,
+    #tabAccounting input[type="text"],
+    #tabAccounting input[type="number"],
+    #tabAccounting input[type="search"],
+    #tabAccounting input[type="date"],
+    #tabAccounting input[type="month"],
+    #tabAccounting select,
+    #tabAccounting textarea {
+      display: block;
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px !important;
+      background: #111c2e !important;
+      color: #f8fafc !important;
+      -webkit-text-fill-color: #f8fafc !important;
+      border: 1px solid #64748b !important;
+      border-radius: 10px !important;
+      opacity: 1 !important;
+      color-scheme: dark;
+    }
+    #tabAccounting input::placeholder,
+    #tabAccounting textarea::placeholder { color: #cbd5e1 !important; opacity: 1 !important; }
+    #tabAccounting select option { background: #111c2e !important; color: #f8fafc !important; }
+    #tabAccounting input:focus,
+    #tabAccounting select:focus,
+    #tabAccounting textarea:focus { outline: 2px solid #d6a84b !important; outline-offset: 1px; border-color: #d6a84b !important; }
+    #tabAccounting .table-wrap { overflow-x: auto; }
+    #tabAccounting table { color: var(--text) !important; }
+    #tabAccounting .empty-state { color: #cbd5e1 !important; }
+</style>
 </head>
 <body>
   <div id="appUpdateBanner" class="app-update-banner" role="status" aria-live="polite"><p id="appUpdateMessage">يتوفر تحديث جديد للبرنامج.</p><button id="appUpdateButton" type="button">تحديث الآن</button></div>
