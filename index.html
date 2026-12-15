@@ -619,6 +619,7 @@
           <button type="button" class="active" data-tab="tabAttendance">الحضور والصور</button><button type="button" data-tab="tabUniform">متابعة الزي</button>
           <button type="button" data-tab="tabEmployees">الموظفون والأكواد</button>
           <button type="button" data-tab="tabPayrollAdmin">بوابة الرواتب والملفات</button>
+          <button type="button" data-tab="tabAccounting">قسم المحاسبة</button>
           <button type="button" data-tab="tabLeaves">طلبات الإجازات</button>
           <button type="button" data-tab="tabSettings">المقر والسحابة</button>
         </div>
@@ -793,6 +794,51 @@
               </thead>
               <tbody id="adminPayrollSummaryBody"></tbody>
             </table>
+          </div>
+        </div>
+
+        <!-- قسم المحاسبة -->
+        <div id="tabAccounting" class="hidden">
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-title">الحسابات الشهرية وصرف الرواتب</div>
+            <div class="grid-2">
+              <div class="field"><label>الشهر المالي</label><input type="month" id="acctMonth"></div>
+              <div class="field"><label>بحث عن عامل</label><input type="search" id="acctSearch" placeholder="اسم العامل أو الكود"></div>
+            </div>
+            <div class="grid-2" style="margin:12px 0;">
+              <div class="card"><div>إجمالي صافي الرواتب</div><strong id="acctTotalDue">0.00 ج</strong></div>
+              <div class="card"><div>إجمالي المصروف</div><strong id="acctTotalPaid">0.00 ج</strong></div>
+              <div class="card"><div>المتبقي للصرف</div><strong id="acctTotalRemain">0.00 ج</strong></div>
+              <div class="card"><div>عدد العمال</div><strong id="acctWorkerCount">0</strong></div>
+            </div>
+            <div class="table-wrap"><table><thead><tr><th>العامل</th><th>اليومية</th><th>الحضور</th><th>الغياب</th><th>الصافي المستحق</th><th>المصروف</th><th>المتبقي</th><th>الحالة</th></tr></thead><tbody id="acctPayrollBody"></tbody></table></div>
+          </div>
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-title">تعديل أجر العامل</div>
+            <div class="grid-2">
+              <div class="field"><label>العامل</label><select id="acctWageEmployee"></select></div>
+              <div class="field"><label>الأجر الأساسي الشهري المرجعي (جنيه)</label><input type="number" id="acctWageBase" min="0" step="0.01"></div>
+              <div class="field"><label>عدد أيام حساب اليومية</label><input type="number" id="acctWageDays" min="1" max="31" value="30"></div>
+              <div class="field"><label>قيمة اليومية الحالية</label><input id="acctDayRate" readonly></div>
+            </div>
+            <button type="button" class="success" id="acctSaveWage">حفظ تعديل الأجر</button><div id="acctWageFeedback" class="status-msg hidden"></div>
+          </div>
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-title">تسجيل تحويل / صرف راتب</div>
+            <div class="grid-2">
+              <div class="field"><label>العامل</label><select id="acctPayEmployee"></select></div>
+              <div class="field"><label>شهر الراتب</label><input type="month" id="acctPayMonth"></div>
+              <div class="field"><label>المبلغ المصروف (جنيه)</label><input type="number" id="acctPayAmount" min="0.01" step="0.01" placeholder="المبلغ المحول"></div>
+              <div class="field"><label>تاريخ الصرف</label><input type="date" id="acctPayDate"></div>
+              <div class="field"><label>طريقة الصرف</label><select id="acctPayMethod"><option value="تحويل بنكي">تحويل بنكي</option><option value="محفظة إلكترونية">محفظة إلكترونية</option><option value="نقدي">نقدي</option><option value="إنستاباي">إنستاباي</option></select></div>
+              <div class="field"><label>رقم العملية / ملاحظة</label><input id="acctPayRef" maxlength="120" placeholder="رقم التحويل أو ملاحظة"></div>
+            </div>
+            <button type="button" class="primary" id="acctAddPayment">تسجيل الصرف</button><div id="acctPayFeedback" class="status-msg hidden"></div>
+          </div>
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-title">سجل الصرف والتحويلات</div>
+            <div id="acctPaymentsList"></div>
+            <button type="button" class="primary" id="acctExportCsv">تصدير كشف المحاسبة CSV</button>
           </div>
         </div>
 
@@ -999,6 +1045,7 @@
           leaves: Array.isArray(parsed.leaves) ? parsed.leaves : [],
           attendanceDays: parsed.attendanceDays && typeof parsed.attendanceDays === "object" ? parsed.attendanceDays : {},
           penalties: Array.isArray(parsed.penalties) ? parsed.penalties : [],
+          payrollPayments: Array.isArray(parsed.payrollPayments) ? parsed.payrollPayments : [],
           settings: { ...defaultState.settings, ...(parsed.settings || {}) }
         };
       } catch {
@@ -1040,7 +1087,7 @@
         const response = await fetch(`${baseUrl}/attendance_system.json`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ updatedAt: Date.now(), logs: state.logs, employees: state.employees.map((emp) => { const safe = { ...emp }; delete safe.faceDescriptor; delete safe.faceConsentAt; delete safe.faceConsentVersion; delete safe.faceRef; return safe; }), leaves: state.leaves || [], attendanceDays: state.attendanceDays || {}, penalties: state.penalties || [] })
+          body: JSON.stringify({ updatedAt: Date.now(), logs: state.logs, employees: state.employees.map((emp) => { const safe = { ...emp }; delete safe.faceDescriptor; delete safe.faceConsentAt; delete safe.faceConsentVersion; delete safe.faceRef; return safe; }), leaves: state.leaves || [], attendanceDays: state.attendanceDays || {}, penalties: state.penalties || [], payrollPayments: state.payrollPayments || [] })
         });
         if (!response.ok) throw new Error("HTTP " + response.status);
         pill.textContent = "تمت المزامنة";
@@ -1089,6 +1136,7 @@
           }
           if (remote && remote.attendanceDays) state.attendanceDays = { ...(state.attendanceDays || {}), ...(remote.attendanceDays || {}) };
           if (remote && Array.isArray(remote.penalties)) { const penaltyMap = new Map((state.penalties || []).map(x => [String(x.id), x])); remote.penalties.forEach(x => penaltyMap.set(String(x.id), x)); state.penalties = [...penaltyMap.values()]; }
+          if (remote && Array.isArray(remote.payrollPayments)) { const payMap = new Map((state.payrollPayments || []).map(x => [String(x.id), x])); remote.payrollPayments.forEach(x => payMap.set(String(x.id), x)); state.payrollPayments = [...payMap.values()]; }
           if (remote) {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
             if (!document.getElementById("adminPanel").classList.contains("hidden")) {
@@ -1903,10 +1951,11 @@
         document.querySelectorAll("[data-tab]").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         const target = btn.dataset.tab;
-        ["tabAttendance", "tabUniform", "tabEmployees", "tabPayrollAdmin", "tabLeaves", "tabSettings"].forEach((id) => {
+        ["tabAttendance", "tabUniform", "tabEmployees", "tabPayrollAdmin", "tabAccounting", "tabLeaves", "tabSettings"].forEach((id) => {
           document.getElementById(id).classList.toggle("hidden", id !== target);
         });
         if (target === "tabPayrollAdmin") renderAdminPayrollSection();
+        if (target === "tabAccounting") renderAccountingSection();
         if (target === "tabLeaves") renderAdminLeaveRequests();
       });
     });
@@ -2212,6 +2261,48 @@
       a.download = `payroll_${monthValue}.csv`;
       a.click();
     });
+
+
+    // المحاسبة: كشف المستحقات، تعديلات الأجر، وسجل الصرف الجزئي/الكامل.
+    function accountingMonth() {
+      return document.getElementById("acctMonth").value || new Date().toISOString().slice(0,7);
+    }
+    function accountingPaid(empId, month) {
+      return (state.payrollPayments || []).filter(p => String(p.empId) === String(empId) && String(p.month) === String(month)).reduce((n,p) => n + Math.max(0, Number(p.amount)||0), 0);
+    }
+    function renderAccountingSection() {
+      const monthEl=document.getElementById("acctMonth");
+      if(!monthEl.value) monthEl.value=new Date().toISOString().slice(0,7);
+      const month=accountingMonth(), [y,m]=month.split("-").map(Number);
+      const search=(document.getElementById("acctSearch").value||"").trim().toLowerCase();
+      const options=state.employees.map(e=>'<option value="'+String(e.id).replace(/"/g,"&quot;")+'">'+escapeHtml(e.name)+' — '+escapeHtml(e.pin)+'</option>').join("");
+      ["acctWageEmployee","acctPayEmployee"].forEach(id=>{const el=document.getElementById(id),old=el.value;el.innerHTML=options;if(state.employees.some(e=>String(e.id)===old))el.value=old;});
+      const wageEmp=state.employees.find(e=>String(e.id)===document.getElementById("acctWageEmployee").value)||state.employees[0];
+      if(wageEmp){document.getElementById("acctWageBase").value=Number(wageEmp.payroll?.base||0);document.getElementById("acctWageDays").value=Number(wageEmp.payroll?.workDays||30);document.getElementById("acctDayRate").value=(Number(wageEmp.payroll?.base||0)/Math.max(1,Number(wageEmp.payroll?.workDays||30))).toFixed(2)+" جنيه";}
+      const rows=state.employees.filter(e=>(e.name+" "+e.pin).toLowerCase().includes(search)).map(e=>{
+        const r=calculatePayroll(e,y,m),paid=accountingPaid(e.id,month),remain=Math.max(0,r.net-paid);
+        return {e,r,paid,remain};
+      });
+      const totalDue=rows.reduce((n,x)=>n+x.r.net,0),totalPaid=rows.reduce((n,x)=>n+x.paid,0),totalRemain=rows.reduce((n,x)=>n+x.remain,0);
+      document.getElementById("acctTotalDue").textContent=totalDue.toFixed(2)+" ج";
+      document.getElementById("acctTotalPaid").textContent=totalPaid.toFixed(2)+" ج";
+      document.getElementById("acctTotalRemain").textContent=totalRemain.toFixed(2)+" ج";
+      document.getElementById("acctWorkerCount").textContent=rows.length;
+      document.getElementById("acctPayrollBody").innerHTML=rows.map(x=>'<tr><td>'+escapeHtml(x.e.name)+'<br><small>'+escapeHtml(x.e.pin)+'</small></td><td>'+(x.r.dayRate||0).toFixed(2)+'</td><td>'+x.r.present+'</td><td>'+x.r.absent+'</td><td>'+x.r.net.toFixed(2)+'</td><td>'+x.paid.toFixed(2)+'</td><td>'+x.remain.toFixed(2)+'</td><td>'+(x.remain<=0?'<span class="badge approved">تم الصرف</span>':x.paid>0?'<span class="badge pending">صرف جزئي</span>':'<span class="badge rejected">لم يصرف</span>')+'</td></tr>').join("")||'<tr><td colspan="8">لا توجد نتائج</td></tr>';
+      const payMonth=document.getElementById("acctPayMonth");if(!payMonth.value)payMonth.value=month;
+      const payDate=document.getElementById("acctPayDate");if(!payDate.value)payDate.value=new Date().toISOString().slice(0,10);
+      const ledger=(state.payrollPayments||[]).filter(p=>String(p.month)===month).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+      document.getElementById("acctPaymentsList").innerHTML=ledger.length?ledger.map(p=>{const e=state.employees.find(x=>String(x.id)===String(p.empId));return '<div class="uniform-item"><b>'+escapeHtml(e?.name||p.empName||"عامل")+'</b> — '+Number(p.amount||0).toFixed(2)+' جنيه<div><small>'+escapeHtml(p.date||"")+' • '+escapeHtml(p.method||"")+' • '+escapeHtml(p.reference||"")+'</small></div><button type="button" class="danger" data-acct-delete="'+escapeHtml(p.id)+'">حذف قيد الصرف</button></div>';}).join(""):'<div class="empty-state">لا توجد عمليات صرف مسجلة لهذا الشهر.</div>';
+      document.getElementById("acctPaymentsList").querySelectorAll("[data-acct-delete]").forEach(b=>b.addEventListener("click",()=>{if(!confirm("حذف قيد الصرف؟ سيتم إرجاع المبلغ إلى المتبقي."))return;state.payrollPayments=(state.payrollPayments||[]).filter(p=>String(p.id)!==b.dataset.acctDelete);saveState();renderAccountingSection();}));
+    }
+    document.getElementById("acctMonth").addEventListener("change",renderAccountingSection);
+    document.getElementById("acctSearch").addEventListener("input",renderAccountingSection);
+    document.getElementById("acctWageEmployee").addEventListener("change",()=>{const e=state.employees.find(x=>String(x.id)===document.getElementById("acctWageEmployee").value);if(!e)return;document.getElementById("acctWageBase").value=Number(e.payroll?.base||0);document.getElementById("acctWageDays").value=Number(e.payroll?.workDays||30);document.getElementById("acctDayRate").value=(Number(e.payroll?.base||0)/Math.max(1,Number(e.payroll?.workDays||30))).toFixed(2)+" جنيه";});
+    document.getElementById("acctWageBase").addEventListener("input",()=>{const b=Number(document.getElementById("acctWageBase").value||0),d=Math.max(1,Number(document.getElementById("acctWageDays").value||30));document.getElementById("acctDayRate").value=(b/d).toFixed(2)+" جنيه";});
+    document.getElementById("acctWageDays").addEventListener("input",()=>document.getElementById("acctWageBase").dispatchEvent(new Event("input")));
+    document.getElementById("acctSaveWage").addEventListener("click",()=>{const e=state.employees.find(x=>String(x.id)===document.getElementById("acctWageEmployee").value);if(!e)return;const base=Number(document.getElementById("acctWageBase").value),days=Number(document.getElementById("acctWageDays").value);if(!Number.isFinite(base)||base<0||!Number.isInteger(days)||days<1||days>31){showFeedback("acctWageFeedback","راجع قيمة الأجر وعدد الأيام.","err");return;}e.payroll=e.payroll||{};e.payroll.mode="auto";e.payroll.base=base;e.payroll.workDays=days;saveState();showFeedback("acctWageFeedback","تم حفظ الأجر الجديد ومزامنته.","ok");renderAccountingSection();});
+    document.getElementById("acctAddPayment").addEventListener("click",()=>{const id=document.getElementById("acctPayEmployee").value,e=state.employees.find(x=>String(x.id)===id),month=document.getElementById("acctPayMonth").value,amount=Number(document.getElementById("acctPayAmount").value),date=document.getElementById("acctPayDate").value;if(!e||!month||!date||!Number.isFinite(amount)||amount<=0){showFeedback("acctPayFeedback","اختر العامل والشهر واكتب مبلغًا وتاريخًا صحيحين.","err");return;}const [y,m]=month.split("-").map(Number),net=calculatePayroll(e,y,m).net,paid=accountingPaid(e.id,month);if(amount>Math.max(0,net-paid)+0.005&&!confirm("المبلغ أكبر من المتبقي المستحق. هل تريد تسجيله رغم ذلك؟"))return;state.payrollPayments=state.payrollPayments||[];state.payrollPayments.push({id:"pay_"+Date.now()+"_"+Math.random().toString(36).slice(2,7),empId:e.id,empName:e.name,month,amount,date,method:document.getElementById("acctPayMethod").value,reference:document.getElementById("acctPayRef").value.trim(),createdAt:Date.now()});document.getElementById("acctPayAmount").value="";document.getElementById("acctPayRef").value="";saveState();showFeedback("acctPayFeedback","تم تسجيل عملية الصرف وحفظها في سجل المحاسبة.","ok");renderAccountingSection();});
+    document.getElementById("acctExportCsv").addEventListener("click",()=>{const month=accountingMonth(),[y,m]=month.split("-").map(Number),rows=[["العامل","الكود","الأجر الأساسي","اليومية","الحضور","الغياب","الخصومات","صافي المستحق","المصروف","المتبقي"]];state.employees.forEach(e=>{const r=calculatePayroll(e,y,m),paid=accountingPaid(e.id,month);rows.push([e.name,e.pin,r.base,r.dayRate,r.present,r.absent,r.deductions,r.net,paid,Math.max(0,r.net-paid)]);});const csv="\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));a.download="accounting_"+month+".csv";a.click();});
 
     // Leave requests: employee submission and admin decisions
     function leaveStatusBadge(status) {
