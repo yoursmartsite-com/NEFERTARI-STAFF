@@ -866,6 +866,16 @@
             </div>
             <button type="button" class="success" id="acctSaveWage">حفظ تعديل الأجر</button><div id="acctWageFeedback" class="status-msg hidden"></div>
           </div>
+<div class="card" style="margin-bottom:16px;">
+<div class="card-title">السلف والمكافآت والمصروفات العامة</div><div class="grid-2">
+<div class="field"><label>نوع الحركة</label><select id="acctExtraType"><option value="advance">سلفة عامل (تخصم من راتبه)</option><option value="bonus">مكافأة عامل (تضاف لراتبه)</option><option value="expense">مصروف عام (لا يخصم من راتب عامل)</option></select></div>
+<div class="field"><label>العامل (للسلفة أو المكافأة)</label><select id="acctExtraEmployee"></select></div>
+<div class="field"><label>الشهر المالي</label><input type="month" id="acctExtraMonth"></div><div class="field"><label>تاريخ الحركة</label><input type="date" id="acctExtraDate"></div>
+<div class="field"><label>المبلغ بالجنيه</label><input type="number" id="acctExtraAmount" min="0.01" step="0.01" placeholder="0.00"></div>
+<div class="field"><label>البيان / السبب</label><input type="text" id="acctExtraNote" maxlength="180" placeholder="سبب الحركة"></div></div>
+<button type="button" class="primary" id="acctAddExtra">حفظ الحركة</button><div id="acctExtraFeedback" class="status-msg hidden"></div>
+<div class="card-title" style="margin-top:16px;">سجل الحركات المالية</div><div id="acctExtraLedger"></div>
+<div class="grid-2" style="margin-top:10px;"><div class="card"><div>إجمالي السلف للشهر</div><strong id="acctAdvanceTotal">0.00 ج</strong></div><div class="card"><div>إجمالي المكافآت للشهر</div><strong id="acctBonusTotal">0.00 ج</strong></div><div class="card"><div>المصروفات العامة للشهر</div><strong id="acctExpenseTotal">0.00 ج</strong></div></div></div>
           <div class="card" style="margin-bottom:16px;">
             <div class="card-title">تسجيل تحويل / صرف راتب</div>
             <div class="grid-2">
@@ -1089,6 +1099,9 @@
           attendanceDays: parsed.attendanceDays && typeof parsed.attendanceDays === "object" ? parsed.attendanceDays : {},
           penalties: Array.isArray(parsed.penalties) ? parsed.penalties : [],
           payrollPayments: Array.isArray(parsed.payrollPayments) ? parsed.payrollPayments : [],
+          payrollAdvances: Array.isArray(parsed.payrollAdvances) ? parsed.payrollAdvances : [],
+          payrollBonuses: Array.isArray(parsed.payrollBonuses) ? parsed.payrollBonuses : [],
+          generalExpenses: Array.isArray(parsed.generalExpenses) ? parsed.generalExpenses : [],
           settings: { ...defaultState.settings, ...(parsed.settings || {}) }
         };
       } catch {
@@ -1130,7 +1143,7 @@
         const response = await fetch(`${baseUrl}/attendance_system.json`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ updatedAt: Date.now(), logs: state.logs, employees: state.employees.map((emp) => { const safe = { ...emp }; delete safe.faceDescriptor; delete safe.faceConsentAt; delete safe.faceConsentVersion; delete safe.faceRef; return safe; }), leaves: state.leaves || [], attendanceDays: state.attendanceDays || {}, penalties: state.penalties || [], payrollPayments: state.payrollPayments || [] })
+          body: JSON.stringify({ updatedAt: Date.now(), logs: state.logs, employees: state.employees.map((emp) => { const safe = { ...emp }; delete safe.faceDescriptor; delete safe.faceConsentAt; delete safe.faceConsentVersion; delete safe.faceRef; return safe; }), leaves: state.leaves || [], attendanceDays: state.attendanceDays || {}, penalties: state.penalties || [], payrollPayments: state.payrollPayments || [], payrollAdvances: state.payrollAdvances || [], payrollBonuses: state.payrollBonuses || [], generalExpenses: state.generalExpenses || [] })
         });
         if (!response.ok) throw new Error("HTTP " + response.status);
         pill.textContent = "تمت المزامنة";
@@ -1180,6 +1193,7 @@
           if (remote && remote.attendanceDays) state.attendanceDays = { ...(state.attendanceDays || {}), ...(remote.attendanceDays || {}) };
           if (remote && Array.isArray(remote.penalties)) { const penaltyMap = new Map((state.penalties || []).map(x => [String(x.id), x])); remote.penalties.forEach(x => penaltyMap.set(String(x.id), x)); state.penalties = [...penaltyMap.values()]; }
           if (remote && Array.isArray(remote.payrollPayments)) { const payMap = new Map((state.payrollPayments || []).map(x => [String(x.id), x])); remote.payrollPayments.forEach(x => payMap.set(String(x.id), x)); state.payrollPayments = [...payMap.values()]; }
+          for (const key of ["payrollAdvances","payrollBonuses","generalExpenses"]) { if (remote && Array.isArray(remote[key])) { const map = new Map((state[key] || []).map(x => [String(x.id), x])); remote[key].forEach(x => map.set(String(x.id), x)); state[key] = [...map.values()]; } }
           if (remote) {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
             if (!document.getElementById("adminPanel").classList.contains("hidden")) {
@@ -1875,6 +1889,8 @@
       });
       let present = 0, absent = 0, sick = 0, extraDays = 0, absenceMoney = 0, sickMoney = 0, lateDeduction = 0, lateMinutesTotal = 0;
       const manualPenalty = (state.penalties || []).filter(x => String(x.empId) === String(emp.id) && String(x.month || "").slice(0,7) === prefix.slice(0,7)).reduce((sum,x) => sum + Math.max(0, Number(x.amount) || 0), 0);
+      const advanceDeduction = (state.payrollAdvances || []).filter(x => String(x.empId) === String(emp.id) && String(x.month || "").slice(0,7) === prefix.slice(0,7)).reduce((sum,x) => sum + Math.max(0, Number(x.amount) || 0), 0);
+      const bonusAmount = (state.payrollBonuses || []).filter(x => String(x.empId) === String(emp.id) && String(x.month || "").slice(0,7) === prefix.slice(0,7)).reduce((sum,x) => sum + Math.max(0, Number(x.amount) || 0), 0);
       const shiftStart = timeToMinutes(emp.shiftStart || state.settings.shiftStart || "08:00");
       const shiftEnd = timeToMinutes(emp.shiftEnd || state.settings.shiftEnd || "16:00");
       const shiftMinutes = Math.max(1, shiftEnd - shiftStart);
@@ -1921,7 +1937,7 @@
       const earnedSick = dayRate * sick - sickMoney;
       const gross = earnedAttendance + earnedSick + extraPay;
       const deductions = absenceMoney + sickMoney + lateDeduction + manualPenalty;
-      return { base, workDays, dayRate, present, absent, sick, extraDays, extraPay, earnedAttendance, absenceMoney, sickMoney, lateMinutesTotal, lateDeduction, manualPenalty, deductions, gross, net: gross - deductions };
+      return { base, workDays, dayRate, present, absent, sick, extraDays, extraPay, earnedAttendance, absenceMoney, sickMoney, lateMinutesTotal, lateDeduction, manualPenalty, advanceDeduction, bonusAmount, deductions: deductions + advanceDeduction, gross: gross + bonusAmount, net: gross - deductions - advanceDeduction + bonusAmount };
     }
 
     function renderEmployeePayroll() {
@@ -2320,7 +2336,7 @@
       const month=accountingMonth(), [y,m]=month.split("-").map(Number);
       const search=(document.getElementById("acctSearch").value||"").trim().toLowerCase();
       const options=state.employees.map(e=>'<option value="'+String(e.id).replace(/"/g,"&quot;")+'">'+escapeHtml(e.name)+' — '+escapeHtml(e.pin)+'</option>').join("");
-      ["acctWageEmployee","acctPayEmployee"].forEach(id=>{const el=document.getElementById(id),old=el.value;el.innerHTML=options;if(state.employees.some(e=>String(e.id)===old))el.value=old;});
+      ["acctWageEmployee","acctPayEmployee","acctExtraEmployee"].forEach(id=>{const el=document.getElementById(id),old=el.value;el.innerHTML=options;if(state.employees.some(e=>String(e.id)===old))el.value=old;});
       const wageEmp=state.employees.find(e=>String(e.id)===document.getElementById("acctWageEmployee").value)||state.employees[0];
       if(wageEmp){document.getElementById("acctWageBase").value=Number(wageEmp.payroll?.base||0);document.getElementById("acctWageDays").value=Number(wageEmp.payroll?.workDays||30);document.getElementById("acctDayRate").value=(Number(wageEmp.payroll?.base||0)/Math.max(1,Number(wageEmp.payroll?.workDays||30))).toFixed(2)+" جنيه";}
       const rows=state.employees.filter(e=>(e.name+" "+e.pin).toLowerCase().includes(search)).map(e=>{
@@ -2335,6 +2351,12 @@
       document.getElementById("acctPayrollBody").innerHTML=rows.map(x=>'<tr><td>'+escapeHtml(x.e.name)+'<br><small>'+escapeHtml(x.e.pin)+'</small></td><td>'+(x.r.dayRate||0).toFixed(2)+'</td><td>'+x.r.present+'</td><td>'+x.r.absent+'</td><td>'+x.r.net.toFixed(2)+'</td><td>'+x.paid.toFixed(2)+'</td><td>'+x.remain.toFixed(2)+'</td><td>'+(x.remain<=0?'<span class="badge approved">تم الصرف</span>':x.paid>0?'<span class="badge pending">صرف جزئي</span>':'<span class="badge rejected">لم يصرف</span>')+'</td></tr>').join("")||'<tr><td colspan="8">لا توجد نتائج</td></tr>';
       const payMonth=document.getElementById("acctPayMonth");if(!payMonth.value)payMonth.value=month;
       const payDate=document.getElementById("acctPayDate");if(!payDate.value)payDate.value=new Date().toISOString().slice(0,10);
+      const adv=(state.payrollAdvances||[]).filter(x=>String(x.month)===month), bon=(state.payrollBonuses||[]).filter(x=>String(x.month)===month), exp=(state.generalExpenses||[]).filter(x=>String(x.month)===month);
+      document.getElementById("acctAdvanceTotal").textContent=adv.reduce((n,x)=>n+Number(x.amount||0),0).toFixed(2)+" ج";
+      document.getElementById("acctBonusTotal").textContent=bon.reduce((n,x)=>n+Number(x.amount||0),0).toFixed(2)+" ج";
+      document.getElementById("acctExpenseTotal").textContent=exp.reduce((n,x)=>n+Number(x.amount||0),0).toFixed(2)+" ج";
+      const extra=[...adv.map(x=>({...x,kind:"سلفة"})),...bon.map(x=>({...x,kind:"مكافأة"})),...exp.map(x=>({...x,kind:"مصروف عام"}))].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+      document.getElementById("acctExtraLedger").innerHTML=extra.length?extra.map(x=>{const e=state.employees.find(z=>String(z.id)===String(x.empId));return '<div class="uniform-item"><b>'+x.kind+'</b> — '+escapeHtml(e?.name||"مصروف عام")+' — <strong>'+Number(x.amount||0).toFixed(2)+' ج</strong><div><small>'+escapeHtml(x.date||"")+' • '+escapeHtml(x.note||"")+'</small></div></div>';}).join(""):'<div class="empty-state">لا توجد حركات مالية لهذا الشهر.</div>';
       const ledger=(state.payrollPayments||[]).filter(p=>String(p.month)===month).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
       document.getElementById("acctPaymentsList").innerHTML=ledger.length?ledger.map(p=>{const e=state.employees.find(x=>String(x.id)===String(p.empId));return '<div class="uniform-item"><b>'+escapeHtml(e?.name||p.empName||"عامل")+'</b> — '+Number(p.amount||0).toFixed(2)+' جنيه<div><small>'+escapeHtml(p.date||"")+' • '+escapeHtml(p.method||"")+' • '+escapeHtml(p.reference||"")+'</small></div></div>';}).join(""):'<div class="empty-state">لا توجد عمليات صرف مسجلة لهذا الشهر.</div>';
     }
@@ -2346,6 +2368,8 @@
     document.getElementById("acctWageBase").addEventListener("input",()=>{const b=Number(document.getElementById("acctWageBase").value||0),d=Math.max(1,Number(document.getElementById("acctWageDays").value||30));document.getElementById("acctDayRate").value=(b/d).toFixed(2)+" جنيه";});
     document.getElementById("acctWageDays").addEventListener("input",()=>document.getElementById("acctWageBase").dispatchEvent(new Event("input")));
     document.getElementById("acctSaveWage").addEventListener("click",()=>{const e=state.employees.find(x=>String(x.id)===document.getElementById("acctWageEmployee").value);if(!e)return;const base=Number(document.getElementById("acctWageBase").value),days=Number(document.getElementById("acctWageDays").value);if(!Number.isFinite(base)||base<0||!Number.isInteger(days)||days<1||days>31){showFeedback("acctWageFeedback","راجع قيمة الأجر وعدد الأيام.","err");return;}e.payroll=e.payroll||{};e.payroll.mode="auto";e.payroll.base=base;e.payroll.workDays=days;saveState();showFeedback("acctWageFeedback","تم حفظ الأجر الجديد ومزامنته.","ok");renderAccountingSection();});
+    document.getElementById("acctExtraType").addEventListener("change",()=>{document.getElementById("acctExtraEmployee").disabled=document.getElementById("acctExtraType").value==="expense";});
+    document.getElementById("acctAddExtra").addEventListener("click",()=>{const type=document.getElementById("acctExtraType").value,empId=document.getElementById("acctExtraEmployee").value,e=state.employees.find(x=>String(x.id)===empId),month=document.getElementById("acctExtraMonth").value||accountingMonth(),date=document.getElementById("acctExtraDate").value||new Date().toISOString().slice(0,10),amount=Number(document.getElementById("acctExtraAmount").value),note=document.getElementById("acctExtraNote").value.trim();if(!month||!date||!Number.isFinite(amount)||amount<=0||((type==="advance"||type==="bonus")&&!e)){showFeedback("acctExtraFeedback","راجع العامل والشهر والتاريخ والمبلغ.","err");return;}const item={id:"fin_"+Date.now()+"_"+Math.random().toString(36).slice(2,7),empId:type==="expense"?null:e.id,empName:e?.name||"",month,date,amount,note,createdAt:Date.now()};const key=type==="advance"?"payrollAdvances":type==="bonus"?"payrollBonuses":"generalExpenses";state[key]=state[key]||[];state[key].push(item);document.getElementById("acctExtraAmount").value="";document.getElementById("acctExtraNote").value="";saveState();showFeedback("acctExtraFeedback","تم حفظ الحركة وتحديث حساب الراتب والمزامنة.","ok");renderAccountingSection();});
     document.getElementById("acctAddPayment").addEventListener("click",()=>{const id=document.getElementById("acctPayEmployee").value,e=state.employees.find(x=>String(x.id)===id),month=document.getElementById("acctPayMonth").value,amount=Number(document.getElementById("acctPayAmount").value),date=document.getElementById("acctPayDate").value;if(!e||!month||!date||!Number.isFinite(amount)||amount<=0){showFeedback("acctPayFeedback","اختر العامل والشهر واكتب مبلغًا وتاريخًا صحيحين.","err");return;}const [y,m]=month.split("-").map(Number),net=calculatePayroll(e,y,m).net,paid=accountingPaid(e.id,month);if(amount>Math.max(0,net-paid)+0.005&&!confirm("المبلغ أكبر من المتبقي المستحق. هل تريد تسجيله رغم ذلك؟"))return;state.payrollPayments=state.payrollPayments||[];state.payrollPayments.push({id:"pay_"+Date.now()+"_"+Math.random().toString(36).slice(2,7),empId:e.id,empName:e.name,month,amount,date,method:document.getElementById("acctPayMethod").value,reference:document.getElementById("acctPayRef").value.trim(),createdAt:Date.now()});document.getElementById("acctPayAmount").value="";document.getElementById("acctPayRef").value="";saveState();showFeedback("acctPayFeedback","تم تسجيل عملية الصرف وحفظها في سجل المحاسبة.","ok");renderAccountingSection();});
     document.getElementById("acctExportCsv").addEventListener("click",()=>{const month=accountingMonth(),[y,m]=month.split("-").map(Number),rows=[["العامل","الكود","الأجر الأساسي","اليومية","الحضور","الغياب","الخصومات","صافي المستحق","المصروف","المتبقي"]];state.employees.forEach(e=>{const r=calculatePayroll(e,y,m),paid=accountingPaid(e.id,month);rows.push([e.name,e.pin,r.base,r.dayRate,r.present,r.absent,r.deductions,r.net,paid,Math.max(0,r.net-paid)]);});const csv="\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));a.download="accounting_"+month+".csv";a.click();});
 
