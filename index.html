@@ -550,6 +550,7 @@
                   <div class="pay-row"><span>الراتب الأساسي</span><b id="payrollBase">0.00</b></div>
                   <div class="pay-row"><span>أيام الجمعة/العطلات الإضافية</span><b id="payrollExtraDays">0</b></div>
                   <div class="pay-row"><span>قيمة الإضافي (يوم مقابل يوم)</span><b id="payrollExtraPay">0.00</b></div>
+                  <div class="pay-row"><span>المكافآت</span><b id="payrollBonusAmount">0.00</b></div>
                 </div>
 
                 <!-- الخصومات -->
@@ -562,8 +563,10 @@
                   <div class="pay-row"><span>قيمة المرضي</span><b class="txt-red" id="payrollSickMoney">0.00</b></div>
                   <div class="pay-row"><span>إجمالي دقائق التأخير</span><b class="txt-red" id="payrollLateMinutes">0</b></div>
                   <div class="pay-row"><span>خصم التأخير</span><b class="txt-red" id="payrollLateMoney">0.00</b></div>
-                  <div class="pay-row"><span>خصومات أخرى</span><b class="txt-red" id="payrollOtherDeductions">0.00</b></div>
+                  <div class="pay-row"><span>خصم السلف</span><b class="txt-red" id="payrollAdvanceDeduction">0.00</b></div>
+                  <div class="pay-row"><span>الجزاءات وخصومات أخرى</span><b class="txt-red" id="payrollOtherDeductions">0.00</b></div>
                 </div>
+                <div class="pay-white-card"><div class="pay-sec-title">تفاصيل السلف والمكافآت وأسبابها</div><div id="payrollMovementLedger"><div class="pay-footer-hint">لا توجد حركات مالية مسجلة لهذا الشهر.</div></div></div>
 
                 <div class="pay-footer-hint">لو محتاج تعرف حاجة عن راتبك أو أي استفسارات، كلّم مشرفك أو الموارد البشرية.</div>
               </div>
@@ -1971,11 +1974,19 @@
       document.getElementById("payrollBase").textContent = fmt(result.base);
       document.getElementById("payrollExtraDays").textContent = result.extraDays;
       document.getElementById("payrollExtraPay").textContent = fmt(result.extraPay);
+      document.getElementById("payrollBonusAmount").textContent = fmt(result.bonusAmount);
+      document.getElementById("payrollAdvanceDeduction").textContent = fmt(result.advanceDeduction);
       document.getElementById("payrollAbsenceMoney").textContent = fmt(result.absenceMoney);
       document.getElementById("payrollSickMoney").textContent = fmt(result.sickMoney);
       document.getElementById("payrollLateMinutes").textContent = Number(result.lateMinutesTotal || 0).toLocaleString("en-US");
       document.getElementById("payrollLateMoney").textContent = fmt(result.lateDeduction);
       document.getElementById("payrollOtherDeductions").textContent = fmt(result.manualPenalty);
+      const monthKey = input.value;
+      const movements = [
+        ...(state.payrollAdvances || []).filter(x => String(x.empId) === String(emp.id) && String(x.month || "").slice(0,7) === monthKey).map(x => ({ ...x, kind: "سلفة", sign: "خصم" })),
+        ...(state.payrollBonuses || []).filter(x => String(x.empId) === String(emp.id) && String(x.month || "").slice(0,7) === monthKey).map(x => ({ ...x, kind: "مكافأة", sign: "إضافة" }))
+      ].sort((a,b) => String(b.date || "").localeCompare(String(a.date || "")));
+      document.getElementById("payrollMovementLedger").innerHTML = movements.length ? movements.map(x => `<div class="pay-row"><span><b>${x.kind}</b> — ${escapeHtml(x.note || "بدون سبب")}<small style="display:block;color:#cbd5e1;">${escapeHtml(x.date || "")}</small></span><b class="${x.kind === "سلفة" ? "txt-red" : ""}">${x.kind === "سلفة" ? "−" : "+"}${fmt(x.amount)}</b></div>`).join("") : '<div class="pay-footer-hint">لا توجد حركات مالية مسجلة لهذا الشهر.</div>';
     }
 
     document.getElementById("payrollMonth").addEventListener("change", renderEmployeePayroll);
