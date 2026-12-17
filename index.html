@@ -1768,9 +1768,51 @@
       btn.addEventListener("click", () => showEmployeeSection(btn.dataset.empSection));
     });
 
+    function speakEmployeeWelcome(emp) {
+      if (!emp || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return;
+      try {
+        window.speechSynthesis.cancel();
+        const cleanName = String(emp.name || "").trim().replace(/[<>]/g, "");
+        if (!cleanName) return;
+        const message = new SpeechSynthesisUtterance("مرحبًا يا " + cleanName + "، نورت نفرتاري.");
+        message.lang = "ar-EG";
+        message.rate = 0.92;
+        message.pitch = 1.04;
+        message.volume = 0.9;
+        const chooseArabicVoice = () => {
+          const voices = window.speechSynthesis.getVoices() || [];
+          const voice = voices.find(v => /^ar(-|_)?eg/i.test(v.lang || "")) ||
+            voices.find(v => /^ar/i.test(v.lang || ""));
+          if (voice) message.voice = voice;
+          window.speechSynthesis.speak(message);
+        };
+        const voices = window.speechSynthesis.getVoices() || [];
+        if (voices.length) chooseArabicVoice();
+        else {
+          let started = false;
+          const onVoices = () => {
+            if (started) return;
+            started = true;
+            window.speechSynthesis.removeEventListener("voiceschanged", onVoices);
+            chooseArabicVoice();
+          };
+          window.speechSynthesis.addEventListener("voiceschanged", onVoices, { once: true });
+          setTimeout(() => {
+            if (started) return;
+            started = true;
+            window.speechSynthesis.removeEventListener("voiceschanged", onVoices);
+            window.speechSynthesis.speak(message);
+          }, 700);
+        }
+      } catch (error) {
+        console.warn("تعذر تشغيل الترحيب الصوتي:", error);
+      }
+    }
+
     function openEmployeeWorkscreen(emp) {
       pushAppHistory();
       currentEmployee = emp;
+      speakEmployeeWelcome(emp);
       currentCaptureDataUrl = null;
       currentSimilarity = null;
       const faceValid = Array.isArray(emp.faceDescriptor) && emp.faceDescriptor.length === 128;
