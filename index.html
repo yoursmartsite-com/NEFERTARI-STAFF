@@ -1772,7 +1772,7 @@
       if (!emp || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return;
       try {
         window.speechSynthesis.cancel();
-        const cleanName = String(emp.name || "").trim().replace(/[<>]/g, "");
+        const cleanName = String(emp.name || "").trim().replace(/[<>]/g, "").split(/\\s+/)[0];
         if (!cleanName) return;
         const message = new SpeechSynthesisUtterance("مرحبًا يا " + cleanName + "، نورت نفرتاري.");
         message.lang = "ar-EG";
