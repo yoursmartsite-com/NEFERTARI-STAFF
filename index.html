@@ -3151,6 +3151,41 @@
   </script>
 
 
+  
+<script>
+(() => {
+  let ctx = null;
+  const audio = () => {
+    const C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return null;
+    if (!ctx) ctx = new C();
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    return ctx;
+  };
+  const tone = (hz, delay, duration, volume, type = 'sine') => {
+    const a = audio(); if (!a) return;
+    const o = a.createOscillator(), g = a.createGain();
+    const t = a.currentTime + delay;
+    o.type = type; o.frequency.setValueAtTime(hz, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(volume, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + duration + 0.03);
+  };
+  const sounds = {
+    tap() { tone(620, 0, .045, .025); tone(880, .012, .055, .012); },
+    success() { tone(660, 0, .12, .035); tone(880, .105, .17, .03); tone(1108, .22, .2, .022); },
+    error() { tone(330, 0, .12, .026, 'triangle'); tone(277, .13, .16, .022, 'triangle'); },
+    notify() { tone(784, 0, .16, .024); tone(988, .14, .22, .02); }
+  };
+  window.NefertariSounds = { play(type = 'tap') { if (sounds[type]) sounds[type](); } };
+  document.addEventListener('click', (event) => {
+    const el = event.target.closest('button, [role="button"], input[type="button"], input[type="submit"]');
+    if (el && !el.disabled && el.getAttribute('aria-disabled') !== 'true' && el.dataset.silentSound !== 'true') sounds.tap();
+  }, true);
+})();
+</script>
+
   <footer class="developer-credit" id="developerCredit">
     Developed by: <strong>Ibrahem Fathy</strong><br>
   Phone: <a href="tel:01113697278" dir="ltr">01113697278</a>
