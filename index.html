@@ -2795,10 +2795,8 @@
       '.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.stat{border:1px solid #d8d1c2;padding:9px;border-radius:5px}.stat b{display:block;font-size:14px;margin-top:4px}'+
       'table{width:100%;border-collapse:collapse;margin:7px 0 12px}th,td{border:1px solid #c9c9c9;padding:6px;text-align:center}th{background:#f1eadb;color:#382d17;font-weight:700}tbody tr:nth-child(even){background:#faf9f6}'+
       '.sign{display:flex;justify-content:space-between;margin-top:38px}.sign div{width:28%;border-top:1px solid #777;text-align:center;padding-top:8px}.foot{border-top:1px solid #bbb;margin-top:22px;padding-top:7px;display:flex;justify-content:space-between;color:#666;font-size:9px}'+
-      '@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-
-
-</style></head><body>'+
+      '@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}'+
+      '</style></head><body>'+
       '<div class="head"><div><div class="brand">NEFERTARI</div><div class="sub">إدارة شؤون العاملين والحسابات</div></div><div class="meta"><h2>كشف الحسابات والرواتب</h2>الشهر المالي: <b>'+esc(monthLabel)+'</b><br>تاريخ الإصدار: <b>'+new Date().toLocaleDateString("ar-EG")+'</b></div></div>'+
       '<div class="stats"><div class="stat">إجمالي صافي المستحقات<b>'+money(totalNet)+'</b></div><div class="stat">إجمالي ما تم صرفه<b>'+money(totalPaid)+'</b></div><div class="stat">إجمالي المتبقي<b>'+money(totalRemain)+'</b></div></div>'+
       '<h3>أولاً: ملخص رواتب العاملين</h3><table><thead><tr><th>اسم العامل</th><th>الكود</th><th>اليومية</th><th>الحضور</th><th>الغياب</th><th>الخصومات</th><th>صافي المستحق</th><th>المصروف</th><th>المتبقي</th></tr></thead><tbody>'+(payrollRows||'<tr><td colspan="9">لا توجد بيانات</td></tr>')+'</tbody></table>'+
