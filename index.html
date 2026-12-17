@@ -539,6 +539,225 @@
       .employee-tabs { grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); }
     }
 
+    /* NEFERTARI LIGHT — full visual theme; keep application logic and data unchanged */
+    :root {
+      color-scheme: light;
+      --bg:#f4f6fa;
+      --surface:#ffffff;
+      --surface-2:#f8fafc;
+      --text:#172033;
+      --muted:#687386;
+      --border:#e2e7ef;
+      --primary:#e8752b;
+      --primary-hover:#cf5f1c;
+      --success:#13845b;
+      --warning:#b7791f;
+      --danger:#d14343;
+      --pay-red:#f4f6fa;
+      --pay-red-dark:#e9edf4;
+      --radius:16px;
+    }
+    html,body { background:#f4f6fa !important; color:#172033 !important; }
+    body {
+      background:
+        radial-gradient(ellipse at 5% 0%,rgba(232,117,43,.075),transparent 32%),
+        linear-gradient(180deg,#f8f9fc 0%,#f1f4f8 100%) !important;
+      letter-spacing:0;
+    }
+    .container { max-width:1320px; padding:18px 16px 56px; }
+    header {
+      position:relative; overflow:hidden;
+      background:linear-gradient(115deg,#fff 0%,#fff 72%,#fff7f1 100%) !important;
+      color:#172033 !important; border:1px solid #e5e9f0 !important;
+      border-radius:20px !important; padding:19px 22px !important;
+      box-shadow:0 8px 28px rgba(28,43,68,.07);
+    }
+    header:after { content:""; position:absolute; inset:0 0 0 auto; width:4px; background:linear-gradient(180deg,#f6a36d,#e8752b); }
+    .brand h1,.brand p { color:#172033 !important; }
+    .brand p { color:#687386 !important; margin-top:5px; }
+    .pill { background:#fff !important; color:#344054 !important; border:1px solid #e1e6ee !important; }
+    .install-app-btn {
+      background:linear-gradient(135deg,#f39a5e,#e8752b) !important;
+      color:#fff !important; border-color:#e8752b !important;
+      box-shadow:0 5px 14px rgba(232,117,43,.18);
+    }
+    button {
+      color:#344054; background:#fff; border:1px solid #dce2eb;
+      border-radius:11px; min-height:40px; box-shadow:0 1px 2px rgba(16,24,40,.025);
+    }
+    button:hover { background:#fff7f1; border-color:#efb184; color:#a84e17; transform:translateY(-1px); }
+    button.primary,.tabs button.active,.employee-tabs button.active {
+      background:linear-gradient(135deg,#f39a5e,#e8752b) !important;
+      color:#fff !important; border-color:#e8752b !important;
+      box-shadow:0 4px 12px rgba(232,117,43,.18);
+    }
+    button.success { background:#e8f7f0 !important; color:#116b4b !important; border-color:#b9e7d2 !important; }
+    button.warning { background:#fff5df !important; color:#8a5b10 !important; border-color:#f1d59a !important; }
+    button.danger { background:#fff0f0 !important; color:#b42318 !important; border-color:#f2c5c5 !important; }
+    .card,.emp-card,.uniform-panel,.uniform-item {
+      background:#fff !important; color:#172033 !important;
+      border:1px solid #e3e8f0 !important; border-radius:17px !important;
+      box-shadow:0 5px 18px rgba(31,45,68,.045);
+    }
+    .card-title { color:#172033 !important; font-size:1rem; }
+    .card-title:before { content:""; display:inline-block; width:4px; height:17px; border-radius:8px; background:linear-gradient(180deg,#f6a36d,#e8752b); margin-left:8px; vertical-align:middle; }
+    .employee-banner,.duty-card {
+      background:#fff !important; color:#172033 !important;
+      border:1px solid #e3e8f0 !important; border-radius:14px !important;
+    }
+    .duty-card:hover { border-color:#e8752b !important; }
+    .employee-tabs {
+      background:rgba(255,255,255,.97) !important; border:1px solid #e2e7ef !important;
+      box-shadow:0 5px 18px rgba(31,45,68,.07);
+    }
+    .tabs { gap:9px; }
+    .tabs button { border-radius:11px; padding:10px 14px; }
+    .avatar { background:#f1f4f8 !important; border-color:#dfe5ed !important; color:#667085 !important; }
+    .emp-card-name { color:#172033 !important; }
+    .emp-card-meta { color:#687386 !important; }
+    .emp-actions { border-color:#e6eaf0 !important; }
+    .code-chip { background:#fff2e9 !important; color:#b9571b !important; border-color:#f4c6a6 !important; }
+    input,select,textarea,
+    input[type="text"],input[type="number"],input[type="password"],input[type="url"],input[type="tel"],input[type="month"] {
+      background:#fff !important; color:#172033 !important; -webkit-text-fill-color:#172033 !important;
+      border:1px solid #d7dee8 !important; border-radius:10px !important; color-scheme:light;
+    }
+    input:focus,select:focus,textarea:focus { outline:3px solid rgba(232,117,43,.13) !important; border-color:#e8752b !important; }
+    input::placeholder,textarea::placeholder { color:#98a2b3 !important; -webkit-text-fill-color:#98a2b3 !important; opacity:1; }
+    select option { background:#fff !important; color:#172033 !important; }
+    label { color:#586579 !important; }
+    table { color:#273449 !important; }
+    th { background:#f1f4f8 !important; color:#526075 !important; }
+    th,td { border-color:#e5e9f0 !important; }
+    tr:hover td { background:#fff8f3; }
+    .status-msg { background:#f8fafc !important; color:#344054 !important; border-color:#e2e7ef !important; }
+    .status-msg.ok { background:#eaf8f1 !important; color:#126344 !important; border-color:#bce8d2 !important; }
+    .status-msg.warn { background:#fff7e8 !important; color:#875b12 !important; border-color:#f3d9a5 !important; }
+    .status-msg.err { background:#fff0f0 !important; color:#a12b2b !important; border-color:#f1c4c4 !important; }
+    .badge.pending { background:#fff3d8 !important; color:#8b5e12 !important; }
+    .badge.approved { background:#e5f7ef !important; color:#14734f !important; }
+    .badge.rejected { background:#ffeded !important; color:#b42318 !important; }
+    .modal-backdrop { background:rgba(24,35,52,.42) !important; backdrop-filter:blur(7px); }
+    .modal { background:#fff !important; color:#172033 !important; border:1px solid #e0e6ee !important; border-radius:18px !important; box-shadow:0 22px 70px rgba(25,39,62,.2); }
+    .empty-state { background:#f8fafc !important; color:#778397 !important; border-color:#d9e1eb !important; }
+    .camera-wrap,.uniform-camera { background:#202938 !important; }
+    .face-oval { border-color:rgba(232,117,43,.9) !important; }
+    .developer-credit { color:#7a8597 !important; border-color:#e1e6ee !important; }
+    .developer-credit strong,.developer-credit a,.line-icon { color:#df6c27 !important; }
+    .app-update-banner { background:#fff8ec !important; color:#7a4d0c !important; border-color:#efc77e !important; }
+    .app-update-banner button { background:#e8752b !important; color:#fff !important; border-color:#e8752b !important; }
+
+    /* Employee portal and payroll: consistent light surfaces */
+    .pay-portal,#employeePortal .pay-portal { background:#f4f6fa !important; color:#172033 !important; border:1px solid #e2e7ef !important; box-shadow:0 10px 28px rgba(31,45,68,.08) !important; }
+    .pay-top-banner,#employeePortal #employeeSalarySection .pay-top-banner {
+      background:linear-gradient(115deg,#fff 0%,#fff7f1 100%) !important;
+      color:#172033 !important; border-bottom:1px solid #f0dfd3 !important;
+    }
+    .pay-emp-name,#employeePortal .pay-emp-name { color:#172033 !important; }
+    .pay-emp-sub,#employeePortal .pay-emp-sub { color:#687386 !important; }
+    .pay-logo-badge { background:#fff0e5 !important; color:#c45b1b !important; border-color:#f2c6a8 !important; }
+    .pay-body { color:#172033 !important; }
+    .pay-white-card,.pay-quick-btn,#employeePortal .pay-white-card,#employeePortal .pay-sub-header,
+    #employeePortal .pay-quick-btn,#employeePortal .pay-day-tile,#employeePortal .pay-month-picker,
+    #employeePortal .pay-back-btn,#employeePortal .pay-outline-btn,#employeePortal .pay-info-banner,
+    #employeePortal .payroll-day,#employeePortal .pay-info-card,#employeePortal .pay-profile-card,
+    #employeePortal #employeeLeaveSection .pay-white-card,#employeePortal #employeeSalarySection .pay-white-card,
+    #employeePortal #employeeSalarySection .pay-info-card,#employeePortal #employeeSalarySection .pay-profile-card {
+      background:#fff !important; color:#172033 !important; border:1px solid #e5e9f0 !important;
+      box-shadow:0 3px 12px rgba(31,45,68,.045) !important;
+    }
+    #employeePortal .pay-white-card *,#employeePortal .pay-sub-header *,#employeePortal .pay-quick-btn *,
+    #employeePortal .pay-day-tile *,#employeePortal .pay-back-btn,#employeePortal .pay-outline-btn,
+    #employeePortal .pay-info-banner,#employeePortal .payroll-day *,
+    #employeePortal #employeeSalarySection .pay-body *,#employeePortal #employeeSalarySection .pay-white-card *,
+    #employeePortal #employeeSalarySection .pay-sec-title,#employeePortal #employeeLeaveSection label {
+      color:#273449 !important;
+    }
+    .pay-period-text,.pay-net-label,.pay-split-2 span,.pay-sec-title,
+    #employeePortal .pay-period-text,#employeePortal .pay-net-label,#employeePortal .pay-footer-hint,
+    #employeePortal .pay-light-field label { color:#687386 !important; }
+    .pay-net-val,#employeePortal .pay-net-val { color:#13845b !important; }
+    .pay-net-curr,.pay-split-2 b { color:#172033 !important; }
+    .pay-split-2,.pay-split-2 div + div { border-color:#e7ebf1 !important; }
+    .pay-month-picker,#employeePortal .pay-month-picker,
+    .pay-light-field input,.pay-light-field select,
+    #employeePortal #employeeLeaveSection input,#employeePortal #employeeLeaveSection textarea,
+    #employeePortal #employeeLeaveSection select,#employeePortal #employeeSalarySection input,
+    #employeePortal #employeeSalarySection select,#employeePortal #employeeSalarySection textarea,
+    #employeePortal #employeeSalarySection .pay-light-field input,
+    #employeePortal #employeeSalarySection .pay-light-field select {
+      background:#fff !important; color:#172033 !important; -webkit-text-fill-color:#172033 !important;
+      border:1px solid #d7dee8 !important; color-scheme:light;
+    }
+    .pay-quick-btn:hover { background:#fff7f1 !important; color:#bd5a20 !important; }
+    .pay-quick-btn svg { color:#e8752b !important; }
+    .pay-day-tile { background:#f2f5f9 !important; color:#273449 !important; }
+    .pay-day-tile.is-absent { background:#fff0f0 !important; color:#b42318 !important; }
+    .pay-day-tile.is-absent span { color:#b42318 !important; }
+    .payroll-day { background:#f1f4f8 !important; color:#526075 !important; }
+    .payroll-day.present { background:#e4f6ed !important; color:#14734f !important; }
+    .payroll-day.absent { background:#ffeded !important; color:#b42318 !important; }
+    .payroll-day.sick { background:#fff4df !important; color:#8b5e12 !important; }
+    .payroll-day.off { background:#f1f4f8 !important; color:#7b8798 !important; }
+    .pay-row { border-color:#e9edf2 !important; color:#344054 !important; }
+    .pay-sub-header { background:#fff !important; color:#172033 !important; border-color:#e5e9f0 !important; }
+    .pay-back-btn,.pay-outline-btn { background:#fff !important; color:#344054 !important; border:1px solid #d7dee8 !important; }
+    .pay-info-banner { background:#eef5ff !important; color:#28518a !important; }
+    .pay-red-btn { background:#e8752b !important; color:#fff !important; }
+    .pay-red-btn:hover { background:#cf5f1c !important; }
+    #employeePortal #employeeSalarySection .pay-red-btn { background:#e8752b !important; color:#fff !important; border-color:#e8752b !important; }
+    #employeePortal #employeeSalarySection .pay-top-banner * { color:#172033 !important; }
+    #employeePortal #employeeSalarySection .pay-light-field label,
+    #employeePortal #employeeSalarySection .pay-emp-sub,
+    #employeePortal #employeeSalarySection .pay-period-text,
+    #employeePortal #employeeSalarySection .pay-net-label,
+    #employeePortal #employeeSalarySection .pay-footer-hint { color:#687386 !important; }
+    #employeePortal #employeeSalarySection .pay-net-val { color:#13845b !important; }
+    #employeePortal #employeeSalarySection .pay-day-tile.is-absent { background:#fff0f0 !important; }
+    #employeePortal #employeeSalarySection .pay-day-tile.is-absent * { color:#b42318 !important; }
+    #employeePortal #employeeLeaveSection,#employeePortal #employeeSalarySection,
+    #employeePortal #employeeSalarySection .pay-body { background:#f4f6fa !important; color:#172033 !important; }
+    #employeePortal #employeeSalarySection .pay-quick-btn,
+    #employeePortal #employeeSalarySection .pay-back-btn,
+    #employeePortal #employeeSalarySection .pay-outline-btn { background:#fff !important; color:#344054 !important; border-color:#d7dee8 !important; }
+    #tabAccounting { color:#172033 !important; color-scheme:light !important; }
+    #tabAccounting .card { background:#fff !important; color:#172033 !important; border-color:#e3e8f0 !important; }
+    #tabAccounting .card-title,#tabAccounting label,#tabAccounting .field,#tabAccounting strong,
+    #tabAccounting th,#tabAccounting td,#tabAccounting table { color:#273449 !important; }
+    #tabAccounting input,#tabAccounting input[type="text"],#tabAccounting input[type="number"],
+    #tabAccounting input[type="search"],#tabAccounting input[type="date"],#tabAccounting input[type="month"],
+    #tabAccounting select,#tabAccounting textarea {
+      background:#fff !important; color:#172033 !important; -webkit-text-fill-color:#172033 !important;
+      border:1px solid #d7dee8 !important; color-scheme:light !important;
+    }
+    #tabAccounting input::placeholder,#tabAccounting textarea::placeholder { color:#98a2b3 !important; }
+    #tabAccounting select option { background:#fff !important; color:#172033 !important; }
+    #tabAccounting input:focus,#tabAccounting select:focus,#tabAccounting textarea:focus { outline:2px solid rgba(232,117,43,.2) !important; border-color:#e8752b !important; }
+    @media (max-width:760px) {
+      .container { padding:10px 10px 104px; }
+      header { padding:15px 14px !important; border-radius:17px !important; }
+      .brand h1 { font-size:1rem; }
+      .header-actions { width:100%; display:grid; grid-template-columns:1fr 1fr; }
+      .header-actions .pill { justify-content:center; }
+      .header-actions button { width:100%; }
+      .card { padding:13px; border-radius:16px !important; }
+      .tabs,.employee-tabs {
+        position:fixed !important; left:8px !important; right:8px !important; bottom:max(8px,env(safe-area-inset-bottom)) !important;
+        top:auto !important; z-index:80 !important; display:flex !important; flex-wrap:nowrap !important;
+        overflow-x:auto !important; overflow-y:hidden !important; gap:7px !important; margin:0 !important; padding:9px !important;
+        border-radius:16px !important; background:rgba(255,255,255,.97) !important; border:1px solid #e0e6ee !important;
+        box-shadow:0 8px 28px rgba(31,45,68,.16); scrollbar-width:none; backdrop-filter:blur(16px);
+      }
+      .tabs::-webkit-scrollbar,.employee-tabs::-webkit-scrollbar { display:none; }
+      .tabs button,.employee-tabs button { flex:0 0 auto !important; min-width:max-content !important; min-height:42px; padding:9px 13px !important; font-size:.78rem !important; white-space:nowrap; }
+      .emp-cards-grid,.grid-2 { grid-template-columns:minmax(0,1fr); }
+      .table-wrap { border-radius:12px; }
+      .pay-net-val { font-size:1.9rem; }
+    }
+    @media (min-width:761px) {
+      .tabs { padding:10px; background:#fff !important; border:1px solid #e3e8f0 !important; border-radius:15px; }
+      .employee-tabs { grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); }
+    }
 </style>
 </head>
 <body>
@@ -2577,225 +2796,7 @@
       'table{width:100%;border-collapse:collapse;margin:7px 0 12px}th,td{border:1px solid #c9c9c9;padding:6px;text-align:center}th{background:#f1eadb;color:#382d17;font-weight:700}tbody tr:nth-child(even){background:#faf9f6}'+
       '.sign{display:flex;justify-content:space-between;margin-top:38px}.sign div{width:28%;border-top:1px solid #777;text-align:center;padding-top:8px}.foot{border-top:1px solid #bbb;margin-top:22px;padding-top:7px;display:flex;justify-content:space-between;color:#666;font-size:9px}'+
       '@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-    /* NEFERTARI LIGHT — full visual theme; keep application logic and data unchanged */
-    :root {
-      color-scheme: light;
-      --bg:#f4f6fa;
-      --surface:#ffffff;
-      --surface-2:#f8fafc;
-      --text:#172033;
-      --muted:#687386;
-      --border:#e2e7ef;
-      --primary:#e8752b;
-      --primary-hover:#cf5f1c;
-      --success:#13845b;
-      --warning:#b7791f;
-      --danger:#d14343;
-      --pay-red:#f4f6fa;
-      --pay-red-dark:#e9edf4;
-      --radius:16px;
-    }
-    html,body { background:#f4f6fa !important; color:#172033 !important; }
-    body {
-      background:
-        radial-gradient(ellipse at 5% 0%,rgba(232,117,43,.075),transparent 32%),
-        linear-gradient(180deg,#f8f9fc 0%,#f1f4f8 100%) !important;
-      letter-spacing:0;
-    }
-    .container { max-width:1320px; padding:18px 16px 56px; }
-    header {
-      position:relative; overflow:hidden;
-      background:linear-gradient(115deg,#fff 0%,#fff 72%,#fff7f1 100%) !important;
-      color:#172033 !important; border:1px solid #e5e9f0 !important;
-      border-radius:20px !important; padding:19px 22px !important;
-      box-shadow:0 8px 28px rgba(28,43,68,.07);
-    }
-    header:after { content:""; position:absolute; inset:0 0 0 auto; width:4px; background:linear-gradient(180deg,#f6a36d,#e8752b); }
-    .brand h1,.brand p { color:#172033 !important; }
-    .brand p { color:#687386 !important; margin-top:5px; }
-    .pill { background:#fff !important; color:#344054 !important; border:1px solid #e1e6ee !important; }
-    .install-app-btn {
-      background:linear-gradient(135deg,#f39a5e,#e8752b) !important;
-      color:#fff !important; border-color:#e8752b !important;
-      box-shadow:0 5px 14px rgba(232,117,43,.18);
-    }
-    button {
-      color:#344054; background:#fff; border:1px solid #dce2eb;
-      border-radius:11px; min-height:40px; box-shadow:0 1px 2px rgba(16,24,40,.025);
-    }
-    button:hover { background:#fff7f1; border-color:#efb184; color:#a84e17; transform:translateY(-1px); }
-    button.primary,.tabs button.active,.employee-tabs button.active {
-      background:linear-gradient(135deg,#f39a5e,#e8752b) !important;
-      color:#fff !important; border-color:#e8752b !important;
-      box-shadow:0 4px 12px rgba(232,117,43,.18);
-    }
-    button.success { background:#e8f7f0 !important; color:#116b4b !important; border-color:#b9e7d2 !important; }
-    button.warning { background:#fff5df !important; color:#8a5b10 !important; border-color:#f1d59a !important; }
-    button.danger { background:#fff0f0 !important; color:#b42318 !important; border-color:#f2c5c5 !important; }
-    .card,.emp-card,.uniform-panel,.uniform-item {
-      background:#fff !important; color:#172033 !important;
-      border:1px solid #e3e8f0 !important; border-radius:17px !important;
-      box-shadow:0 5px 18px rgba(31,45,68,.045);
-    }
-    .card-title { color:#172033 !important; font-size:1rem; }
-    .card-title:before { content:""; display:inline-block; width:4px; height:17px; border-radius:8px; background:linear-gradient(180deg,#f6a36d,#e8752b); margin-left:8px; vertical-align:middle; }
-    .employee-banner,.duty-card {
-      background:#fff !important; color:#172033 !important;
-      border:1px solid #e3e8f0 !important; border-radius:14px !important;
-    }
-    .duty-card:hover { border-color:#e8752b !important; }
-    .employee-tabs {
-      background:rgba(255,255,255,.97) !important; border:1px solid #e2e7ef !important;
-      box-shadow:0 5px 18px rgba(31,45,68,.07);
-    }
-    .tabs { gap:9px; }
-    .tabs button { border-radius:11px; padding:10px 14px; }
-    .avatar { background:#f1f4f8 !important; border-color:#dfe5ed !important; color:#667085 !important; }
-    .emp-card-name { color:#172033 !important; }
-    .emp-card-meta { color:#687386 !important; }
-    .emp-actions { border-color:#e6eaf0 !important; }
-    .code-chip { background:#fff2e9 !important; color:#b9571b !important; border-color:#f4c6a6 !important; }
-    input,select,textarea,
-    input[type="text"],input[type="number"],input[type="password"],input[type="url"],input[type="tel"],input[type="month"] {
-      background:#fff !important; color:#172033 !important; -webkit-text-fill-color:#172033 !important;
-      border:1px solid #d7dee8 !important; border-radius:10px !important; color-scheme:light;
-    }
-    input:focus,select:focus,textarea:focus { outline:3px solid rgba(232,117,43,.13) !important; border-color:#e8752b !important; }
-    input::placeholder,textarea::placeholder { color:#98a2b3 !important; -webkit-text-fill-color:#98a2b3 !important; opacity:1; }
-    select option { background:#fff !important; color:#172033 !important; }
-    label { color:#586579 !important; }
-    table { color:#273449 !important; }
-    th { background:#f1f4f8 !important; color:#526075 !important; }
-    th,td { border-color:#e5e9f0 !important; }
-    tr:hover td { background:#fff8f3; }
-    .status-msg { background:#f8fafc !important; color:#344054 !important; border-color:#e2e7ef !important; }
-    .status-msg.ok { background:#eaf8f1 !important; color:#126344 !important; border-color:#bce8d2 !important; }
-    .status-msg.warn { background:#fff7e8 !important; color:#875b12 !important; border-color:#f3d9a5 !important; }
-    .status-msg.err { background:#fff0f0 !important; color:#a12b2b !important; border-color:#f1c4c4 !important; }
-    .badge.pending { background:#fff3d8 !important; color:#8b5e12 !important; }
-    .badge.approved { background:#e5f7ef !important; color:#14734f !important; }
-    .badge.rejected { background:#ffeded !important; color:#b42318 !important; }
-    .modal-backdrop { background:rgba(24,35,52,.42) !important; backdrop-filter:blur(7px); }
-    .modal { background:#fff !important; color:#172033 !important; border:1px solid #e0e6ee !important; border-radius:18px !important; box-shadow:0 22px 70px rgba(25,39,62,.2); }
-    .empty-state { background:#f8fafc !important; color:#778397 !important; border-color:#d9e1eb !important; }
-    .camera-wrap,.uniform-camera { background:#202938 !important; }
-    .face-oval { border-color:rgba(232,117,43,.9) !important; }
-    .developer-credit { color:#7a8597 !important; border-color:#e1e6ee !important; }
-    .developer-credit strong,.developer-credit a,.line-icon { color:#df6c27 !important; }
-    .app-update-banner { background:#fff8ec !important; color:#7a4d0c !important; border-color:#efc77e !important; }
-    .app-update-banner button { background:#e8752b !important; color:#fff !important; border-color:#e8752b !important; }
 
-    /* Employee portal and payroll: consistent light surfaces */
-    .pay-portal,#employeePortal .pay-portal { background:#f4f6fa !important; color:#172033 !important; border:1px solid #e2e7ef !important; box-shadow:0 10px 28px rgba(31,45,68,.08) !important; }
-    .pay-top-banner,#employeePortal #employeeSalarySection .pay-top-banner {
-      background:linear-gradient(115deg,#fff 0%,#fff7f1 100%) !important;
-      color:#172033 !important; border-bottom:1px solid #f0dfd3 !important;
-    }
-    .pay-emp-name,#employeePortal .pay-emp-name { color:#172033 !important; }
-    .pay-emp-sub,#employeePortal .pay-emp-sub { color:#687386 !important; }
-    .pay-logo-badge { background:#fff0e5 !important; color:#c45b1b !important; border-color:#f2c6a8 !important; }
-    .pay-body { color:#172033 !important; }
-    .pay-white-card,.pay-quick-btn,#employeePortal .pay-white-card,#employeePortal .pay-sub-header,
-    #employeePortal .pay-quick-btn,#employeePortal .pay-day-tile,#employeePortal .pay-month-picker,
-    #employeePortal .pay-back-btn,#employeePortal .pay-outline-btn,#employeePortal .pay-info-banner,
-    #employeePortal .payroll-day,#employeePortal .pay-info-card,#employeePortal .pay-profile-card,
-    #employeePortal #employeeLeaveSection .pay-white-card,#employeePortal #employeeSalarySection .pay-white-card,
-    #employeePortal #employeeSalarySection .pay-info-card,#employeePortal #employeeSalarySection .pay-profile-card {
-      background:#fff !important; color:#172033 !important; border:1px solid #e5e9f0 !important;
-      box-shadow:0 3px 12px rgba(31,45,68,.045) !important;
-    }
-    #employeePortal .pay-white-card *,#employeePortal .pay-sub-header *,#employeePortal .pay-quick-btn *,
-    #employeePortal .pay-day-tile *,#employeePortal .pay-back-btn,#employeePortal .pay-outline-btn,
-    #employeePortal .pay-info-banner,#employeePortal .payroll-day *,
-    #employeePortal #employeeSalarySection .pay-body *,#employeePortal #employeeSalarySection .pay-white-card *,
-    #employeePortal #employeeSalarySection .pay-sec-title,#employeePortal #employeeLeaveSection label {
-      color:#273449 !important;
-    }
-    .pay-period-text,.pay-net-label,.pay-split-2 span,.pay-sec-title,
-    #employeePortal .pay-period-text,#employeePortal .pay-net-label,#employeePortal .pay-footer-hint,
-    #employeePortal .pay-light-field label { color:#687386 !important; }
-    .pay-net-val,#employeePortal .pay-net-val { color:#13845b !important; }
-    .pay-net-curr,.pay-split-2 b { color:#172033 !important; }
-    .pay-split-2,.pay-split-2 div + div { border-color:#e7ebf1 !important; }
-    .pay-month-picker,#employeePortal .pay-month-picker,
-    .pay-light-field input,.pay-light-field select,
-    #employeePortal #employeeLeaveSection input,#employeePortal #employeeLeaveSection textarea,
-    #employeePortal #employeeLeaveSection select,#employeePortal #employeeSalarySection input,
-    #employeePortal #employeeSalarySection select,#employeePortal #employeeSalarySection textarea,
-    #employeePortal #employeeSalarySection .pay-light-field input,
-    #employeePortal #employeeSalarySection .pay-light-field select {
-      background:#fff !important; color:#172033 !important; -webkit-text-fill-color:#172033 !important;
-      border:1px solid #d7dee8 !important; color-scheme:light;
-    }
-    .pay-quick-btn:hover { background:#fff7f1 !important; color:#bd5a20 !important; }
-    .pay-quick-btn svg { color:#e8752b !important; }
-    .pay-day-tile { background:#f2f5f9 !important; color:#273449 !important; }
-    .pay-day-tile.is-absent { background:#fff0f0 !important; color:#b42318 !important; }
-    .pay-day-tile.is-absent span { color:#b42318 !important; }
-    .payroll-day { background:#f1f4f8 !important; color:#526075 !important; }
-    .payroll-day.present { background:#e4f6ed !important; color:#14734f !important; }
-    .payroll-day.absent { background:#ffeded !important; color:#b42318 !important; }
-    .payroll-day.sick { background:#fff4df !important; color:#8b5e12 !important; }
-    .payroll-day.off { background:#f1f4f8 !important; color:#7b8798 !important; }
-    .pay-row { border-color:#e9edf2 !important; color:#344054 !important; }
-    .pay-sub-header { background:#fff !important; color:#172033 !important; border-color:#e5e9f0 !important; }
-    .pay-back-btn,.pay-outline-btn { background:#fff !important; color:#344054 !important; border:1px solid #d7dee8 !important; }
-    .pay-info-banner { background:#eef5ff !important; color:#28518a !important; }
-    .pay-red-btn { background:#e8752b !important; color:#fff !important; }
-    .pay-red-btn:hover { background:#cf5f1c !important; }
-    #employeePortal #employeeSalarySection .pay-red-btn { background:#e8752b !important; color:#fff !important; border-color:#e8752b !important; }
-    #employeePortal #employeeSalarySection .pay-top-banner * { color:#172033 !important; }
-    #employeePortal #employeeSalarySection .pay-light-field label,
-    #employeePortal #employeeSalarySection .pay-emp-sub,
-    #employeePortal #employeeSalarySection .pay-period-text,
-    #employeePortal #employeeSalarySection .pay-net-label,
-    #employeePortal #employeeSalarySection .pay-footer-hint { color:#687386 !important; }
-    #employeePortal #employeeSalarySection .pay-net-val { color:#13845b !important; }
-    #employeePortal #employeeSalarySection .pay-day-tile.is-absent { background:#fff0f0 !important; }
-    #employeePortal #employeeSalarySection .pay-day-tile.is-absent * { color:#b42318 !important; }
-    #employeePortal #employeeLeaveSection,#employeePortal #employeeSalarySection,
-    #employeePortal #employeeSalarySection .pay-body { background:#f4f6fa !important; color:#172033 !important; }
-    #employeePortal #employeeSalarySection .pay-quick-btn,
-    #employeePortal #employeeSalarySection .pay-back-btn,
-    #employeePortal #employeeSalarySection .pay-outline-btn { background:#fff !important; color:#344054 !important; border-color:#d7dee8 !important; }
-    #tabAccounting { color:#172033 !important; color-scheme:light !important; }
-    #tabAccounting .card { background:#fff !important; color:#172033 !important; border-color:#e3e8f0 !important; }
-    #tabAccounting .card-title,#tabAccounting label,#tabAccounting .field,#tabAccounting strong,
-    #tabAccounting th,#tabAccounting td,#tabAccounting table { color:#273449 !important; }
-    #tabAccounting input,#tabAccounting input[type="text"],#tabAccounting input[type="number"],
-    #tabAccounting input[type="search"],#tabAccounting input[type="date"],#tabAccounting input[type="month"],
-    #tabAccounting select,#tabAccounting textarea {
-      background:#fff !important; color:#172033 !important; -webkit-text-fill-color:#172033 !important;
-      border:1px solid #d7dee8 !important; color-scheme:light !important;
-    }
-    #tabAccounting input::placeholder,#tabAccounting textarea::placeholder { color:#98a2b3 !important; }
-    #tabAccounting select option { background:#fff !important; color:#172033 !important; }
-    #tabAccounting input:focus,#tabAccounting select:focus,#tabAccounting textarea:focus { outline:2px solid rgba(232,117,43,.2) !important; border-color:#e8752b !important; }
-    @media (max-width:760px) {
-      .container { padding:10px 10px 104px; }
-      header { padding:15px 14px !important; border-radius:17px !important; }
-      .brand h1 { font-size:1rem; }
-      .header-actions { width:100%; display:grid; grid-template-columns:1fr 1fr; }
-      .header-actions .pill { justify-content:center; }
-      .header-actions button { width:100%; }
-      .card { padding:13px; border-radius:16px !important; }
-      .tabs,.employee-tabs {
-        position:fixed !important; left:8px !important; right:8px !important; bottom:max(8px,env(safe-area-inset-bottom)) !important;
-        top:auto !important; z-index:80 !important; display:flex !important; flex-wrap:nowrap !important;
-        overflow-x:auto !important; overflow-y:hidden !important; gap:7px !important; margin:0 !important; padding:9px !important;
-        border-radius:16px !important; background:rgba(255,255,255,.97) !important; border:1px solid #e0e6ee !important;
-        box-shadow:0 8px 28px rgba(31,45,68,.16); scrollbar-width:none; backdrop-filter:blur(16px);
-      }
-      .tabs::-webkit-scrollbar,.employee-tabs::-webkit-scrollbar { display:none; }
-      .tabs button,.employee-tabs button { flex:0 0 auto !important; min-width:max-content !important; min-height:42px; padding:9px 13px !important; font-size:.78rem !important; white-space:nowrap; }
-      .emp-cards-grid,.grid-2 { grid-template-columns:minmax(0,1fr); }
-      .table-wrap { border-radius:12px; }
-      .pay-net-val { font-size:1.9rem; }
-    }
-    @media (min-width:761px) {
-      .tabs { padding:10px; background:#fff !important; border:1px solid #e3e8f0 !important; border-radius:15px; }
-      .employee-tabs { grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); }
-    }
 
 </style></head><body>'+
       '<div class="head"><div><div class="brand">NEFERTARI</div><div class="sub">إدارة شؤون العاملين والحسابات</div></div><div class="meta"><h2>كشف الحسابات والرواتب</h2>الشهر المالي: <b>'+esc(monthLabel)+'</b><br>تاريخ الإصدار: <b>'+new Date().toLocaleDateString("ar-EG")+'</b></div></div>'+
