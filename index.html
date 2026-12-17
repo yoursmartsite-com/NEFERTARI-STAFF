@@ -6,6 +6,10 @@
   <meta name="theme-color" content="#101114" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <title>نظام الحضور والانصراف الذكي وبوابة الرواتب</title>
+  <!-- خريطة الملف: يجمع هذا الملف تصميم التطبيق وصفحاته وبرمجته.
+       الترتيب: إعدادات الصفحة، التصميم، واجهة الموظف، لوحة الإدارة، النوافذ،
+       وظائف النظام، المزامنة، التثبيت، التحديثات، الأصوات، وبيانات المطور. -->
+  <!-- الجزء 1: تنسيقات وألوان التطبيق وحجم العناصر وطريقة عرضها على الهاتف والكمبيوتر. -->
   <style>
     :root {
       --bg: #0f172a;
@@ -710,8 +714,10 @@
 </style>
 </head>
 <body>
+  <!-- الجزء 2: بداية واجهة التطبيق التي تظهر للمستخدم. -->
   <div id="appUpdateBanner" class="app-update-banner" role="status" aria-live="polite"><p id="appUpdateMessage">يتوفر تحديث جديد للبرنامج.</p><button id="appUpdateButton" type="button">تحديث الآن</button></div>
   <div class="container">
+    <!-- الشريط العلوي: اسم النظام، حالة GPS، الساعة، حالة المزامنة، التثبيت، ودخول الإدارة. -->
     <header>
       <div class="brand">
         <h1>نظام الحضور والانصراف الذكي وبوابة الرواتب</h1>
@@ -725,6 +731,7 @@
       </div>
     </header>
 
+    <!-- الجزء 3: بوابة الموظف — تسجيل الدخول بالكود ثم الحضور والسجل والراتب والإجازات والزي. -->
     <!-- بوابة الموظفين بالكود الخاص -->
     <section id="employeePortal">
       <div id="pinCard" class="card pin-box">
@@ -759,7 +766,8 @@
           <button type="button" data-emp-section="leave">طلب إجازة</button><button type="button" data-emp-section="uniform">الزي الرسمي</button>
         </nav>
 
-        <!-- القسم 1: تسجيل الحضور والانصراف -->
+        <!-- شاشة الموظف 1: التحقق من الموقع والوجه وتسجيل الحضور أو الانصراف. -->
+    <!-- القسم 1: تسجيل الحضور والانصراف -->
         <section id="employeeCheckinSection" class="card">
           <div class="employee-banner">
             <div>
@@ -795,7 +803,8 @@
           <div id="workFeedback" class="status-msg hidden"></div>
         </section>
 
-        <!-- القسم 2: سجل الحضور والانصراف -->
+        <!-- شاشة الموظف 2: عرض سجل الحضور والانصراف السابق. -->
+    <!-- القسم 2: سجل الحضور والانصراف -->
         <section id="employeeAttendanceSection" class="card hidden">
           <div class="card-title">
             <span>سجل الحضور والانصراف</span>
@@ -815,7 +824,8 @@
           </div>
         </section>
 
-        <!-- القسم 3: بوابة الرواتب والخدمات الذاتية للموظف -->
+        <!-- شاشة الموظف 3: الراتب والتفاصيل والبطاقة الطبية والبيانات الشخصية. -->
+    <!-- القسم 3: بوابة الرواتب والخدمات الذاتية للموظف -->
         <section id="employeeSalarySection" class="hidden">
           <div class="pay-portal">
             <!-- شاشة ملخص الراتب الرئيسية -->
@@ -976,6 +986,7 @@
             </div>
           </div>
         </section>
+        <!-- شاشة الموظف 4: إرسال طلب إجازة ومتابعة قرار الإدارة. -->
         <section id="employeeLeaveSection" class="card hidden">
           <div class="card-title">طلب إجازة</div>
           <div class="pay-info-banner">حدد يوم الإجازة أو الفترة المطلوبة، وسيظهر الطلب للإدارة للموافقة أو الرفض.</div>
@@ -991,6 +1002,7 @@
 <section id="uniformEmployeeSection" class="card hidden"><div class="card-title">متابعة الزي الرسمي</div><div id="uniformEmployeeStatus" class="status-msg warn">لا يوجد طلب تصوير حاليًا.</div><div class="uniform-camera"><video id="uniformVideo" autoplay playsinline muted></video></div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button type="button" id="uniformStartCamera">تشغيل الكاميرا</button><button type="button" class="primary" id="uniformCapture" disabled>تصوير وإرسال الآن</button></div><p style="font-size:.8rem;color:var(--muted);margin-top:10px">الصورة تُرسل مؤقتًا للمراجعة ثم تُحذف، ولا تُضاف لملف العامل أو سجل دائم.</p><button type="button" id="uniformNotifyEnable">تفعيل إشعارات الطلبات</button></section>      </div>
     </section>
 
+    <!-- الجزء 4: لوحة الإدارة — التحكم في العاملين والحضور والرواتب والمحاسبة والإعدادات. -->
     <!-- لوحة الإدارة -->
     <section id="adminPanel" class="hidden">
       <div class="card">
@@ -1009,6 +1021,7 @@
 
         <div id="tabUniform" class="hidden"><div class="card-title">طلبات تصوير الزي الرسمي المفاجئة</div><div class="grid-2"><div class="field"><label>اختر العامل</label><select id="uniformEmployeeSelect"></select></div><div class="field"><label>مهلة الاستجابة بالدقائق</label><input id="uniformDeadline" type="number" min="1" max="30" value="3"></div></div><button type="button" class="primary" id="uniformSendRequest">إرسال طلب تصوير مفاجئ</button><div id="uniformAdminFeedback" class="status-msg hidden"></div><div class="card-title" style="margin-top:18px">الطلبات وحالة الاستجابة</div><div id="uniformAdminRequests"></div><div id="uniformReviewArea" class="uniform-panel hidden"></div><p style="font-size:.8rem;color:var(--muted)">الصور لا تُحفظ كسجل؛ تُنقل مؤقتًا للمراجعة ثم تُحذف فور استلامها.</p></div><div id="tabLeaves" class="hidden"><div class="card-title">طلبات الإجازات الواردة</div><div id="adminLeaveRequests"></div></div>
 
+        <!-- إدارة الحضور: التقويم، مواقع العاملين المباشرة، الحاضرون، وسجلات البصمة. -->
         <!-- تبويب 1: الحضور -->
         <div id="tabAttendance">
           <div class="card" style="margin-bottom:16px"><div class="card-title">تقويم الإدارة للتحكم الكامل في الحضور والغياب</div><div class="grid-2"><div class="field"><label>الموظف</label><select id="adminCalendarEmployee"></select></div><div class="field"><label>الشهر</label><input id="adminCalendarMonth" type="month"></div></div><p style="color:var(--muted);font-size:.8rem">اضغط على اليوم لتغيير حالته: تلقائي ← حضور ← غياب ← مرضي ← راحة/عطلة. الجمعة تُحسب راحة تلقائيًا. أي جمعة أو يوم راحة/عطلة عليه بصمتا حضور وانصراف يُضاف له أجر يوم كامل فوق الأساسي.</p><div id="adminAttendanceCalendar" class="payroll-calendar"></div><div id="adminCalendarSummary" class="status-msg"></div></div>
@@ -1053,6 +1066,7 @@
           </div>
         </div>
 
+        <!-- إدارة الموظفين: إضافة وتعديل وحذف العاملين وإصدار أكواد الدخول. -->
         <!-- تبويب 2: الموظفون والأكواد (توليد تلقائي + بطاقات نظيفة للموبايل) -->
         <div id="tabEmployees" class="hidden">
           <div class="grid-2" style="margin-bottom:12px;">
@@ -1074,6 +1088,7 @@
           <div id="employeesCardsList" class="emp-cards-grid"></div>
         </div>
 
+        <!-- إدارة الرواتب: تحديد الأجر والورديات والجزاءات والملفات الطبية وتصدير البيانات. -->
         <!-- تبويب 3: إدارة بوابة الرواتب والكارنيهات الطبية -->
         <div id="tabPayrollAdmin" class="hidden">
           <div class="card" style="background:var(--surface-2);margin-bottom:16px;">
@@ -1180,6 +1195,7 @@
           </div>
         </div>
 
+        <!-- المحاسبة: حساب المستحقات والخصومات والسلف وتسجيل المبالغ المصروفة وطباعة الكشف. -->
         <!-- قسم المحاسبة -->
         <div id="tabAccounting" class="hidden">
           <div class="card" style="margin-bottom:16px;">
@@ -1235,6 +1251,7 @@
           </div>
         </div>
 
+        <!-- إعدادات النظام: موقع المقر ونطاق GPS وساعات العمل وبيانات الاتصال والمزامنة. -->
         <!-- تبويب 4: الإعدادات -->
         <div id="tabSettings" class="hidden">
           <div class="grid-2">
@@ -1283,6 +1300,7 @@
     </section>
   </div>
 
+  <!-- النوافذ المنبثقة: دخول الإدارة، ومراجعة ومقارنة صور البصمة، ورسائل التأكيد. -->
   <!-- نافذة دخول المدير -->
   <div id="adminPinModal" class="modal-backdrop">
     <div class="modal" style="max-width:360px;text-align:center;">
@@ -1320,8 +1338,10 @@
     </div>
   </div>
 
+  <!-- مساحة رسم مخفية تستخدمها معالجة الصور وتجهيز صورة البصمة عند الحاجة. -->
   <canvas id="workCanvas" width="160" height="120" class="hidden"></canvas>
 
+  <!-- الجزء 5: محرك النظام الرئيسي — البيانات المحلية، الموظفون، الحضور، GPS، الوجه، الرواتب، والإدارة. -->
   <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
   <script>
     const STORAGE_KEY = "smart_face_attendance_v3";
@@ -2198,7 +2218,7 @@
       document.getElementById("payrollCalendar").innerHTML = cells.join("");
     }
 
-    // بوابة الرواتب والخدمات الذاتية للموظف
+    // وظائف الموظف: عرض الراتب والبطاقة الطبية والبيانات الشخصية.
     function maskPhone(phone) {
       const s = String(phone || "").trim();
       if (s.length < 7) return s || "بدون هاتف";
@@ -2373,7 +2393,7 @@
 
     document.getElementById("payrollMonth").addEventListener("change", renderEmployeePayroll);
 
-    // لوحة الإدارة
+    // وظائف الإدارة: التحقق من الرقم السري وفتح لوحة التحكم والتنقل بين التبويبات.
     document.getElementById("btnOpenAdmin").addEventListener("click", () => {
       pushAppHistory();
       document.getElementById("adminAuthInput").value = "";
@@ -2584,7 +2604,7 @@
       refreshPinScreenState();
     };
 
-    // قسم إدارة الرواتب والكارنيهات الطبية في الإدارة
+    // وظائف إدارة الرواتب: تعديل الأجر والوردية والجزاءات وإعداد ملفات الموظفين.
     window.jumpToPayrollAdmin = (empId) => {
       document.querySelector('[data-tab="tabPayrollAdmin"]').click();
       document.getElementById("admPayEmpSelect").value = empId;
@@ -2723,7 +2743,7 @@
     });
 
 
-    // المحاسبة: كشف المستحقات، تعديلات الأجر، وسجل الصرف الجزئي/الكامل.
+    // المحاسبة: حساب صافي المستحقات وتسجيل الصرف وتجهيز كشف الطباعة.
     function accountingMonth() {
       return document.getElementById("acctMonth").value || new Date().toISOString().slice(0,7);
     }
@@ -2807,7 +2827,7 @@
       w.document.close();
     });
 
-    // Leave requests: employee submission and admin decisions
+    // الإجازات: استقبال طلب الموظف وعرضه للإدارة وتسجيل القبول أو الرفض.
     function leaveStatusBadge(status) {
       if (status === "approved") return '<span class="badge approved">مقبول</span>';
       if (status === "rejected") return '<span class="badge rejected">مرفوض</span>';
@@ -2928,7 +2948,7 @@
       alert("تم حفظ تعديل السجل.");
     });
 
-    // فحص ومقارنة الوجهين
+    // مراجعة البصمة: عرض صورة الوجه المسجلة وصورة الحضور لاتخاذ قرار الإدارة.
     window.openInspectModal = (logId) => {
       const log = state.logs.find((l) => l.id === logId);
       if (!log) return;
@@ -2958,7 +2978,7 @@
     document.getElementById("btnApproveLog").addEventListener("click", () => setLogApproval("approved"));
     document.getElementById("btnRejectLog").addEventListener("click", () => setLogApproval("rejected"));
 
-    // الإعدادات والتصدير
+    // إعدادات الإدارة: حفظ موقع المقر والوردية ونطاق الحضور، وتصدير أو استيراد نسخة البيانات.
     function loadSettingsForm() {
       document.getElementById("setLat").value = state.settings.lat ?? "";
       document.getElementById("setLng").value = state.settings.lng ?? "";
@@ -3055,7 +3075,7 @@
     });
 
 
-    // Uniform compliance: photos are only transient transport payloads.
+    // متابعة الزي الرسمي: إرسال طلب تصوير للعامل وعرض الصورة مؤقتًا ثم حذفها بعد المراجعة.
     const uniformBase=()=>((state.settings.firebaseUrl||"").trim().replace(/\/+$/,"")+"/uniform_checks");
     const uniformUrl=(p)=>uniformBase()+"/"+p+".json";
     let uniformStream=null,uniformActiveRequest=null,uniformPollBusy=false;
@@ -3077,6 +3097,7 @@
     document.getElementById("uniformEmployeeSelect").innerHTML=state.employees.map(e=>'<option value="'+String(e.id).replace(/"/g,"")+'">'+escapeHtml(e.name)+'</option>').join("");
     setInterval(uniformPoll,5000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")uniformPoll();});window.addEventListener("beforeunload",uniformStopCamera);
 
+    // بدء النظام: تشغيل الساعة، نماذج الوجه، شاشة الدخول، GPS، وتحميل بيانات السحابة.
     updateClock();
     setInterval(updateClock, 1000);
     loadFaceModels();
@@ -3090,6 +3111,7 @@
     }, 10000);
   </script>
 
+  <!-- الجزء 6: تثبيت الموقع كتطبيق على الهاتف مع الاحتفاظ بنفس بيانات النظام. -->
   <script>
     // تثبيت تطبيق نفرتاري من نفس الموقع وبنفس قاعدة البيانات
     (() => {
@@ -3121,6 +3143,7 @@
     })();
   </script>
 
+  <!-- الجزء 7: اكتشاف النسخ الجديدة وإظهار زر تحديث التطبيق المثبت. -->
   <script>
     // تسجيل عامل الخدمة وفحص التحديثات المنشورة تلقائياً
     (() => {
@@ -3202,6 +3225,7 @@
 
 
   
+<!-- الجزء 8: أصوات التفاعل والتنبيه عند الضغط على الأزرار. -->
 <script>
 (() => {
   let ctx = null;
@@ -3236,6 +3260,7 @@
 })();
 </script>
 
+  <!-- الجزء 9: بيانات المطور وروابط التواصل والدعم. -->
   <footer class="developer-credit" id="developerCredit">
     Developed by: <strong>Ibrahem Fathy</strong><br>
   Phone: <a href="tel:01113697278" dir="ltr">01113697278</a>
