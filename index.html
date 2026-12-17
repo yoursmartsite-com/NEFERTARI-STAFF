@@ -1108,10 +1108,6 @@
               <label>الرقم السري للوحة الإدارة (PIN)</label>
               <input type="password" id="setAdminPin" maxlength="8" value="1234" />
             </div>
-            <div class="field">
-              <label>رابط Firebase Realtime Database (اختياري)</label>
-              <input type="url" id="setFirebaseUrl" placeholder="https://your-project-default-rtdb.firebaseio.com" />
-            </div>
           </div>
           <button type="button" class="primary" id="btnSaveSettings">حفظ الإعدادات</button>
         </div>
@@ -2753,7 +2749,6 @@
       document.getElementById("setShiftEnd").value = state.settings.shiftEnd || "16:00";
       document.getElementById("setGraceMinutes").value = state.settings.graceMinutes ?? 0;
       document.getElementById("setAdminPin").value = state.settings.adminPin ?? "1234";
-      document.getElementById("setFirebaseUrl").value = state.settings.firebaseUrl ?? "";
     }
     document.getElementById("btnUseCurrentGps").addEventListener("click", () => {
       if (!currentCoords) return alert("الموقع الحالي غير متاح بعد، تأكد من تفعيل GPS");
@@ -2772,7 +2767,6 @@
       state.settings.graceMinutes = Math.max(0, Math.min(60, Number(document.getElementById("setGraceMinutes").value || 0)));
       const newPin = document.getElementById("setAdminPin").value.trim();
       if (newPin) state.settings.adminPin = newPin;
-      state.settings.firebaseUrl = document.getElementById("setFirebaseUrl").value.trim();
       saveState();
       checkGps();
     liveLocationPollTimer=setInterval(()=>{ if(!document.getElementById("adminPanel").classList.contains("hidden")) refreshLiveLocations(); },15000);
