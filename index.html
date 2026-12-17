@@ -370,6 +370,175 @@
     #tabAccounting .acct-search-row { display:flex; gap:8px; align-items:stretch; }
     #tabAccounting .acct-search-row input { flex:1; min-width:0; }
     #tabAccounting .acct-search-row button { min-width:76px; white-space:nowrap; }
+
+    /* NEFERTARI DARK ORANGE — visual refresh only; application logic and data remain unchanged */
+    :root {
+      --bg:#101114;
+      --surface:#1a1c21;
+      --surface-2:#24272e;
+      --text:#f5f5f6;
+      --muted:#a5a8b0;
+      --border:#373b44;
+      --primary:#ff7a2f;
+      --primary-hover:#e9631b;
+      --success:#22c58b;
+      --warning:#ffb547;
+      --danger:#f05252;
+      --pay-red:#24272e;
+      --pay-red-dark:#17191e;
+      --radius:18px;
+    }
+    html,body { background:#101114 !important; color:#f5f5f6; }
+    body {
+      background:
+        radial-gradient(ellipse at 8% 0%,rgba(255,122,47,.12),transparent 34%),
+        radial-gradient(ellipse at 95% 18%,rgba(255,122,47,.07),transparent 28%),
+        #101114 !important;
+      letter-spacing:.05px;
+    }
+    .container { max-width:1320px; padding:18px 16px 56px; }
+    header {
+      position:relative; overflow:hidden;
+      background:linear-gradient(115deg,#202329 0%,#17191e 65%,#25201d 100%) !important;
+      border:1px solid rgba(255,137,75,.28) !important;
+      border-radius:22px !important;
+      padding:20px 22px !important;
+      box-shadow:0 16px 42px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.035);
+    }
+    header:after {
+      content:""; position:absolute; inset:0 auto 0 0; width:4px;
+      background:linear-gradient(180deg,#ffb16b,#ff6b26); opacity:.95;
+    }
+    .brand h1 { font-size:clamp(1.08rem,2vw,1.42rem); letter-spacing:.1px; }
+    .brand p { margin-top:5px; }
+    .pill { background:#292c33 !important; border-color:#41454e !important; border-radius:999px; }
+    .install-app-btn {
+      background:linear-gradient(135deg,#ff9b55,#f36b27) !important;
+      border-color:#ff9b55 !important; color:#171311 !important;
+      box-shadow:0 6px 18px rgba(255,112,43,.18);
+    }
+    button {
+      border-radius:12px; border-color:#41454e;
+      background:linear-gradient(180deg,#2b2e35,#24272e);
+      color:#f7f7f8; min-height:40px;
+    }
+    button:hover { background:#353942; border-color:#656b77; transform:translateY(-1px); }
+    button.primary,.tabs button.active,.employee-tabs button.active {
+      background:linear-gradient(135deg,#ff9850,#f16a27) !important;
+      border-color:#ff9850 !important; color:#1b130e !important;
+      box-shadow:0 5px 16px rgba(255,122,47,.2);
+    }
+    button.success { background:linear-gradient(135deg,#28ce98,#159b70); color:#061d15; }
+    button.warning { background:linear-gradient(135deg,#ffc15c,#ee982c); color:#241606; }
+    .card {
+      background:linear-gradient(145deg,rgba(32,35,42,.98),rgba(24,26,31,.98)) !important;
+      border:1px solid #363a43 !important; border-radius:20px !important;
+      box-shadow:0 12px 30px rgba(0,0,0,.2);
+    }
+    .card-title { font-size:1.02rem; }
+    .card-title:before {
+      content:""; display:inline-block; width:4px; height:18px; border-radius:8px;
+      background:linear-gradient(180deg,#ffad70,#f36b27); margin-left:8px; vertical-align:middle;
+    }
+    .employee-banner,.duty-card,.emp-card,.uniform-panel,.uniform-item {
+      background:linear-gradient(145deg,#292c33,#22252b) !important;
+      border-color:#41454e !important; border-radius:16px !important;
+    }
+    .employee-tabs {
+      background:rgba(28,30,36,.96) !important; border-color:#424650 !important;
+      box-shadow:0 10px 28px rgba(0,0,0,.24);
+    }
+    .tabs { gap:9px; }
+    .tabs button { border-radius:12px; padding:10px 14px; }
+    .avatar { border-color:#555b66; }
+    .emp-card-name { color:#fff !important; }
+    .code-chip { background:rgba(255,122,47,.13); color:#ffb17f; border-color:rgba(255,145,83,.35); }
+    input[type="text"],input[type="number"],input[type="password"],input[type="url"],input[type="tel"],input[type="month"],select,textarea,
+    input,select,textarea {
+      background:#15171c !important; color:#f5f5f6 !important; border:1px solid #454a55 !important;
+      border-radius:11px !important;
+    }
+    input:focus,select:focus,textarea:focus {
+      outline:2px solid rgba(255,132,62,.22) !important; border-color:#ff8a45 !important;
+    }
+    input::placeholder,textarea::placeholder { color:#858a95 !important; }
+    label { color:#c0c3ca; }
+    table { color:#f2f3f5; }
+    th { background:#292c33 !important; color:#ffb17f !important; }
+    td { border-color:#373b44 !important; }
+    tr:hover td { background:rgba(255,255,255,.025); }
+    .status-msg { background:#292c33; border-color:#454a55; }
+    .status-msg.ok { background:rgba(34,197,139,.12); }
+    .status-msg.warn { background:rgba(255,181,71,.12); }
+    .status-msg.err { background:rgba(240,82,82,.12); }
+    .badge.pending { background:rgba(255,181,71,.16); color:#ffd18b; }
+    .badge.approved { background:rgba(34,197,139,.16); color:#73e4b8; }
+    .badge.rejected { background:rgba(240,82,82,.16); color:#ffaaaa; }
+    .modal { background:#202329 !important; border-color:#454a55 !important; border-radius:20px !important; }
+    .modal-backdrop { backdrop-filter:blur(8px); }
+    .empty-state { background:#24272e; border-color:#4a4f59; }
+    .pay-portal {
+      background:#17191e !important; color:#f5f5f6 !important;
+      border:1px solid #3b4049; border-radius:22px !important;
+    }
+    .pay-top-banner {
+      background:linear-gradient(120deg,#30343c,#191b20 72%,#39251c) !important;
+      border-bottom:1px solid rgba(255,140,70,.28);
+    }
+    .pay-logo-badge {
+      background:linear-gradient(135deg,#ffab68,#f16b2a) !important;
+      color:#21140d !important; border-color:#ffc08f !important;
+    }
+    .pay-body { color:#f5f5f6; }
+    .pay-white-card,.pay-quick-btn {
+      background:#24272e !important; color:#f5f5f6 !important;
+      border:1px solid #3d424c !important; box-shadow:0 8px 22px rgba(0,0,0,.18) !important;
+    }
+    .pay-period-text,.pay-net-label,.pay-split-2 span,.pay-sec-title { color:#c1c4cb !important; }
+    .pay-net-val { color:#ff9a5c !important; }
+    .pay-net-curr,.pay-split-2 b { color:#f5f5f6 !important; }
+    .pay-split-2 { border-color:#3b4049 !important; }
+    .pay-split-2 div + div { border-color:#3b4049 !important; }
+    .pay-month-picker { background:#15171c !important; color:#f5f5f6 !important; border-color:#454a55 !important; }
+    .pay-quick-btn:hover { background:#30343c !important; color:#ffad78 !important; }
+    .pay-quick-btn svg { color:#ff9555 !important; }
+    .developer-credit { color:#9297a2; }
+    .developer-credit a { color:#ff9a5c; }
+    .app-update-banner { background:#30251e; border-color:#ff9850; color:#ffe1cc; }
+    .app-update-banner button { background:#ff9850; border-color:#ff9850; color:#1b130e; }
+    .line-icon { color:#ff9a5c; }
+    @media (max-width:760px) {
+      .container { padding:10px 10px 104px; }
+      header { padding:15px 14px !important; border-radius:17px !important; }
+      .brand h1 { font-size:1rem; }
+      .header-actions { width:100%; display:grid; grid-template-columns:1fr 1fr; }
+      .header-actions .pill { justify-content:center; }
+      .header-actions button { width:100%; }
+      .card { padding:13px; border-radius:17px !important; }
+      .tabs,.employee-tabs {
+        position:fixed !important; left:8px !important; right:8px !important; bottom:max(8px,env(safe-area-inset-bottom)) !important;
+        top:auto !important; z-index:80 !important; display:flex !important; flex-wrap:nowrap !important;
+        overflow-x:auto !important; overflow-y:hidden !important; gap:7px !important;
+        margin:0 !important; padding:9px !important; border-radius:17px !important;
+        background:rgba(27,29,35,.97) !important; border:1px solid #4a4f59 !important;
+        box-shadow:0 12px 34px rgba(0,0,0,.55); scrollbar-width:none;
+        backdrop-filter:blur(16px);
+      }
+      .tabs::-webkit-scrollbar,.employee-tabs::-webkit-scrollbar { display:none; }
+      .tabs button,.employee-tabs button {
+        flex:0 0 auto !important; min-width:max-content !important; min-height:42px;
+        padding:9px 13px !important; font-size:.78rem !important; white-space:nowrap;
+      }
+      .emp-cards-grid { grid-template-columns:minmax(0,1fr); }
+      .grid-2 { grid-template-columns:minmax(0,1fr); }
+      .table-wrap { border-radius:12px; }
+      .pay-net-val { font-size:1.9rem; }
+    }
+    @media (min-width:761px) {
+      .tabs { padding:10px; background:#202329; border:1px solid #383d46; border-radius:16px; }
+      .employee-tabs { grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); }
+    }
+
 </style>
 </head>
 <body>
