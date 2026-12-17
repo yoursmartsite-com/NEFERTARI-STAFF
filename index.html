@@ -1768,33 +1768,30 @@
       btn.addEventListener("click", () => showEmployeeSection(btn.dataset.empSection));
     });
 
-    function speakEmployeeWelcome(emp) {
-      if (!emp || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return;
+    function speakArabicWelcome(text) {
+      if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return;
       try {
         window.speechSynthesis.cancel();
-        const cleanName = String(emp.name || "").trim().replace(/[<>]/g, "").split(/\\s+/)[0];
-        if (!cleanName) return;
-        const message = new SpeechSynthesisUtterance("مرحبًا يا " + cleanName + "، نورت نفرتاري.");
+        const message = new SpeechSynthesisUtterance(text);
         message.lang = "ar-EG";
         message.rate = 0.92;
         message.pitch = 1.04;
         message.volume = 0.9;
-        const chooseArabicVoice = () => {
+        const speak = () => {
           const voices = window.speechSynthesis.getVoices() || [];
           const voice = voices.find(v => /^ar(-|_)?eg/i.test(v.lang || "")) ||
             voices.find(v => /^ar/i.test(v.lang || ""));
           if (voice) message.voice = voice;
           window.speechSynthesis.speak(message);
         };
-        const voices = window.speechSynthesis.getVoices() || [];
-        if (voices.length) chooseArabicVoice();
+        if ((window.speechSynthesis.getVoices() || []).length) speak();
         else {
           let started = false;
           const onVoices = () => {
             if (started) return;
             started = true;
             window.speechSynthesis.removeEventListener("voiceschanged", onVoices);
-            chooseArabicVoice();
+            speak();
           };
           window.speechSynthesis.addEventListener("voiceschanged", onVoices, { once: true });
           setTimeout(() => {
@@ -1807,6 +1804,16 @@
       } catch (error) {
         console.warn("تعذر تشغيل الترحيب الصوتي:", error);
       }
+    }
+
+    function speakEmployeeWelcome(emp) {
+      if (!emp) return;
+      const cleanName = String(emp.name || "").trim().replace(/[<>]/g, "").split(/\s+/)[0];
+      if (cleanName) speakArabicWelcome("مرحبًا يا " + cleanName + "، نورت نفرتاري.");
+    }
+
+    function speakAdminWelcome() {
+      speakArabicWelcome("مرحبًا بك في لوحة إدارة نفرتاري. نتمنى لك يومًا موفقًا.");
     }
 
     function openEmployeeWorkscreen(emp) {
@@ -2387,6 +2394,7 @@
       pushAppHistory();
       document.getElementById("employeePortal").classList.add("hidden");
       document.getElementById("adminPanel").classList.remove("hidden");
+      speakAdminWelcome();
       loadSettingsForm();
       renderAdminPanel();
     });
